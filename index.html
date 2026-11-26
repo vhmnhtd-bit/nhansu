@@ -12439,8 +12439,51 @@ try{if(moOn())render();}catch(e){}
 </script>
 
 <script>
-/* Đăng ký service worker để cài được trên điện thoại. Lỗi thì bỏ qua, trang vẫn chạy như web thường. */
-if('serviceWorker' in navigator)window.addEventListener('load',function(){navigator.serviceWorker.register('sw.js').catch(function(){});});
+/* Đăng ký service worker và TỰ CẬP NHẬT app "Nhân sự" (cập nhật 5, 26/11/2026). Lỗi thì bỏ qua, trang vẫn chạy như web thường.
+   App cài trên điện thoại thường chỉ được đưa từ nền lên, không tải lại trang, nên không thấy bản mới đã đưa lên GitHub.
+   Đoạn này so window.XC_BUILD của trang đang mở với index.html trên máy chủ (không dùng bộ đệm) khi mở app, khi đưa app trở lại
+   màn hình và 15 phút một lần. Có bản mới:
+   - người dùng vừa quay lại app sau hơn 30 giây và không có gì đang lưu dở, không đang gõ, không mở hộp → tự tải lại;
+   - còn lại → hiện thanh "Đã có bản mới của trang nhân sự · Cập nhật" để người dùng tự bấm.
+   Chỉ đọc index.html cùng địa chỉ trang, không gửi đi dữ liệu nào. */
+(function(){
+  var reg=null,cur=String(window.XC_BUILD||''),checking=false,hiddenAt=0,shown=false;
+  if('serviceWorker' in navigator)window.addEventListener('load',function(){navigator.serviceWorker.register('sw.js').then(function(r){reg=r;}).catch(function(){});});
+  function busy(){
+    var a=document.activeElement;
+    if(a&&(a.tagName==='INPUT'||a.tagName==='TEXTAREA'||a.tagName==='SELECT'||a.isContentEditable))return true;
+    var sb=document.getElementById('savebox');   // "Đang lưu…" hoặc lỗi lưu: chưa tải lại
+    if(sb&&sb.querySelector('.st.warn')&&!/Site mẫu/.test(sb.textContent||''))return true;
+    if(document.querySelector('dialog[open],.modal,.mo-back'))return true;
+    return false;
+  }
+  function go(){try{if(reg)reg.update();}catch(e){}location.reload();}
+  function banner(){
+    if(shown||!document.body)return;shown=true;
+    var d=document.createElement('div');d.id='ns-upd';d.setAttribute('role','status');
+    d.style.cssText='position:fixed;left:50%;transform:translateX(-50%);bottom:calc(76px + env(safe-area-inset-bottom,0px));z-index:99999;'+
+      'background:#15803d;color:#fff;border-radius:999px;padding:8px 8px 8px 16px;font:600 14px system-ui,-apple-system,sans-serif;'+
+      'box-shadow:0 6px 18px rgba(0,0,0,.25);display:flex;gap:10px;align-items:center;max-width:calc(100% - 24px)';
+    var t=document.createElement('span');t.textContent='Đã có bản mới của trang nhân sự';d.appendChild(t);
+    var b=document.createElement('button');b.type='button';b.textContent='Cập nhật';
+    b.style.cssText='border:0;border-radius:999px;padding:6px 14px;font:inherit;background:#fff;color:#15803d;cursor:pointer';
+    b.onclick=go;d.appendChild(b);document.body.appendChild(d);
+  }
+  function check(auto){
+    if(checking||!cur||navigator.onLine===false)return;checking=true;
+    fetch('index.html',{cache:'no-store',credentials:'same-origin'}).then(function(r){return r.ok?r.text():'';}).then(function(t){
+      var m=/XC_BUILD\s*=\s*'([^']+)'/.exec(t||'');
+      if(!m||m[1]===cur)return;
+      if(auto&&!busy())go();else banner();
+    }).catch(function(){}).then(function(){checking=false;});
+  }
+  window.addEventListener('load',function(){setTimeout(function(){check(false);},5000);});
+  document.addEventListener('visibilitychange',function(){
+    if(document.hidden){hiddenAt=Date.now();return;}
+    var away=hiddenAt&&Date.now()-hiddenAt>30000;hiddenAt=0;check(!!away);
+  });
+  setInterval(function(){if(!document.hidden)check(false);},15*60*1000);
+})();
 </script>
 
 </body>
