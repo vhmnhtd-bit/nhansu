@@ -1705,7 +1705,7 @@ body{margin:0}
 @media (max-width:600px){.ab-in{padding:6px 16px}.ab-brand small,.ab-chip span{display:none}.ab-chip{padding:3px}.ab-chip svg{display:none}}
 </style>
 <div id="xc-login" class="xc-login" hidden></div>
-<script id="xc-shim">window.XC_BUILD='2026-11-22 14:08';
+<script id="xc-shim">window.XC_BUILD='2026-11-30 11:16';
 (function(){
 'use strict';
 var TOKEN_KEY='xc_token';
@@ -6320,7 +6320,8 @@ function renderOt(){
   var ym=HR.otYm;
   h+='<div class="hrctl"><label class="fl">Tháng<input class="in" type="month" data-hr="otYm" value="'+esc(ym)+'"></label><div class="row"><button class="btn sm" data-act="otym" data-v="0">Tháng này</button><button class="btn sm" data-act="otym" data-v="-1">Tháng trước</button></div>'
     +(ROLE==='mgr'?'<label class="fl wide">Site<select class="in" data-hr="site"><option value="">Tất cả site</option>'+hrSites().map(function(y){return '<option value="'+esc(y.uid)+'"'+(HR.site===y.uid?' selected':'')+'>'+esc(y.name)+'</option>';}).join('')+'</select></label>':'')
-    +(ed?'<div class="row otact"><button class="btn primary" data-act="qeopen">+ Ghi nhanh</button><button class="btn" data-act="pstpl" title="File mẫu: mỗi dòng 1 người × 1 ngày có ca">Tải file mẫu</button><label class="btn">Nhập Excel<input type="file" accept=".xlsx,.xls" hidden data-psfile="1"></label></div>':'')+'</div>';
+    +(ed?'<div class="row otact"><button class="btn primary" data-act="qeopen">+ Ghi nhanh</button><button class="btn" data-act="pstpl" title="File mẫu: mỗi dòng 1 người × 1 ngày có ca">Tải file mẫu</button><label class="btn">Nhập Excel<input type="file" accept=".xlsx,.xls" hidden data-psfile="1"></label></div>':'')
+    +(ROLE==='mgr'?'<div class="row"><button class="btn'+(HR.mlOpen?' primary':'')+'" data-act="mlopen" title="File nhập khẩu bảng lương MISA + chi tiết từng khoản">Xuất file MISA</button></div>':'')+'</div>';
   var pend=otGroupsOf(L,function(e){return e.status==='cho';}),pSum=pend.reduce(function(a,g){return a+g.sum;},0),plus=0,minus=0,who={},bym=ymAdd(todayKey().slice(0,7),-1),xl=false;
   L.forEach(function(x){otList(x,ym).forEach(function(e){if(e.status!=='duyet')return;if(otIsDed(e))minus+=otAmount(e);else{plus+=otAmount(e);who[x.uid+'|'+e.sid]=1;}});
     Object.keys(otDocs(x)).forEach(function(k){otList(x,k).forEach(function(e){if(e.src==='xl'&&e.xlym===bym&&(e.status==='cho'||e.status==='duyet'))xl=true;});});});
@@ -6331,6 +6332,7 @@ function renderOt(){
   h+=otTabs(mgr,pend.length);
   if(HR.qe&&ed)h+=renderOtQuick();
   if(HR.psPrev)h+=renderPsXlsx();
+  if(HR.mlOpen&&ROLE==='mgr')h+=renderMisaLuong();
   if(HR.otv==='duyet')return h+renderOtInbox(L);
   if(HR.otv==='thuong')return h+renderBonus();
   if(HR.otv==='coc'){var xc=otX();return h+(xc?'<div class="hrctl">'+otSiteSel(xc)+'</div><div class="req-w soft">Thu cọc trái BLLĐ 2019 Điều 17. Sổ này chỉ để hoàn trả số đã giữ trước đây; web không ghi cọc mới.</div>'+renderCoc(xc):'');}
@@ -9812,6 +9814,192 @@ document.addEventListener('keydown',function(e){if(view.mod!=='ot'||HR.otv!=='du
 $app.addEventListener('input',function(e){var ds=e.target.dataset||{};if(!ds.oba||!HR.qe)return;var x=otX();if(!x)return;var ty=otType(HR.ob.t);
   Object.keys(HR.ob.rows).forEach(function(sid){var r=HR.ob.rows[sid];if(!r.on)return;var v=obVal(r,ty);obCell(sid,v?fmtVND(v):'<span class="muted">–</span>');});obRefreshTotal();});
 $app.addEventListener('change',function(e){var ds=e.target.dataset||{};if(ds.obf==='date'&&HR.ob.auto){qeAuto(otX());render();}if(ds.oba)render();});
+
+/* ================= LƯƠNG THÊM → FILE NHẬP KHẨU BẢNG LƯƠNG MISA (30/11/2026, Phúc gửi mẫu Mau_NK_bang_luong.xlsx) =================
+   Nút "Xuất file MISA" ở Lương → Lương thêm & khấu trừ (chỉ quản lý chuỗi / hành chính). File gồm:
+     Data      : đúng mẫu MISA (dòng 2 tiêu đề gộp ô, dòng 4 tên cột, dữ liệu từ dòng 5). Mỗi mã NV 1 dòng (gộp các site), chỉ người có số.
+                 Chỉ điền cột đã ghép; cột khác để trống. Không thêm dòng tổng (MISA sẽ đọc nhầm thành nhân viên).
+     Tensheet  : trang ẩn như mẫu (danh sách mã NV cho ô chọn).
+     Chi tiet  : mỗi khoản 1 dòng: người, site, ngày, ca trong lịch (giờ ca, mã ca MISA), loại, số lượng × đơn giá, số tiền vào MISA, cột MISA,
+                 lý do, mã phiếu, người ghi, người duyệt. Phụ cấp tự tính, hoàn cọc, khấu trừ chuyển tháng cũng có dòng riêng.
+     Kiem tra  : tổng từng cột MISA: tổng trang Data = tổng trang Chi tiet (công thức Excel), khoản chưa ghép cột.
+     Chua duyet: phiếu chờ duyệt của tháng (không vào file MISA).
+   Số tiền lấy giống Bảng lương tháng: khoản đã duyệt có ngày trong tháng; phụ cấp tự tính (alCalc); khấu trừ = số trừ thật tháng này
+   (trần 30%, phần còn lại chuyển tháng sau; tháng đã chốt lấy số đã chốt); hoàn cọc cộng vào lương tháng này.
+   Ghép khoản → cột: cfg/misaluong {cols:[tên cột mẫu], map:{<id khoản>|_coc|_bh: tên cột ('' = không đưa vào)}, hrs:{<id khoản>: tên cột số giờ},
+   note:false (không ghi cột Ghi chú), tpl:{name,at,by}} — quản lý chuỗi cài. Mẫu MISA đổi cột thì tải mẫu mới lên. */
+var ML_COLS=['Mã nhân viên (*)','Họ và tên','Số phút đi muộn, về sớm','Số lần đi muộn, về sớm','Tổng số giờ nghỉ bù','Tổng thời gian làm thêm','Công điều động','Số lần đi công tác','Công ăn ca','Số ngày phép chưa sử dụng','Số lần cập nhật công','Công ngày thường (ngày)','Công ngày lễ (ngày)','Số ngày nghỉ phép','Số ngày nghỉ lễ','Số ngày đi công tác','Số ngày nghỉ không lương','Tổng công hưởng lương (công chuẩn theo tháng)','Tổng công đi làm thực tế (ngày)','Số công chuẩn theo lịch sử lương','Số lần đi muộn về sớm dưới 15 phút','Số lần đi muộn về sớm trên 15 phút','Tổng giờ Làm thêm hưởng lương theo quy định','Tổng giờ làm thêm hưởng lương vượt quy định','Tổng giờ làm thêm hưởng lương','Lương tăng ca','Tổng công hưởng lương (giờ)','Lương theo giờ','Số công chuẩn','Lương cơ bản','Tổng công hưởng lương (công chuẩn cố định theo ngày)','Lương theo ngày công','LUONG SET UP','TARGET DOANH SỐ','Tiền hoàn cọc','Phụ cấp trách nhiệm','BHXH NLĐ tự chi trả','Tiền cọc','Phạt','Tổng thu nhập','Tổng khấu trừ','Lương kỳ này','Tạm ứng','Thực lĩnh','Ghi chú','Thắc mắc phiếu lương'];
+var ML_DEF={ot:['Lương tăng ca'],pctn:['Phụ cấp trách nhiệm'],bt:['Phạt','Khấu trừ bồi thường','Khấu trừ'],nn:['Phạt','Khấu trừ bồi thường','Khấu trừ'],_coc:['Tiền hoàn cọc']};
+var ML_TITLE='MẪU NHẬP KHẨU BẢNG LƯƠNG';
+var MLC={c:null,loaded:false,busy:false};HR.mlOpen=false;HR.mlBusy=false;
+function mlLoad(){if(MLC.loaded||MLC.busy||!DB)return;MLC.busy=true;DB.doc('cfg/misaluong').get().then(function(sn){MLC.c=sn.exists?sn.data():null;MLC.loaded=true;MLC.busy=false;render();},function(){MLC.loaded=true;MLC.busy=false;render();});}
+function mlCfg(){return MLC.c||{};}
+function mlCols(){var c=mlCfg().cols;return c&&c.length>2?c:ML_COLS;}
+function mlCodeCol(){var C=mlCols();for(var i=0;i<C.length;i++)if(/^ma nhan vien/.test(norm(C[i])))return i;return 0;}
+function mlNameCol(){var C=mlCols();for(var i=0;i<C.length;i++)if(/^ho (va )?ten/.test(norm(C[i])))return i;return 1;}
+function mlNoteCol(){var C=mlCols();for(var i=0;i<C.length;i++)if(norm(C[i])==='ghi chu')return i;return -1;}
+/* cột chọn được để ghép: mọi cột trừ mã NV, họ tên, ghi chú, thắc mắc */
+function mlPickCols(){var a=mlCodeCol(),b=mlNameCol(),n=mlNoteCol();return mlCols().filter(function(h,i){return i!==a&&i!==b&&i!==n&&!/^thac mac/.test(norm(h));});}
+function mlHas(h){if(!h)return false;var C=mlCols();for(var i=0;i<C.length;i++)if(C[i]===h)return true;return false;}
+/* các khoản ghép được: khoản cộng / trừ / phụ cấp tự tính (cả khoản đang ẩn), + hoàn cọc, BHXH NLĐ web tạm tính */
+function mlKeys(){var L=otTypes(true).filter(function(t){return /^(qty|amount|deduct|month|day)$/.test(t.kind);}).map(function(t){return {id:t.id,name:t.name,kind:t.kind,unit:t.unit||'',off:!!t.off};});
+  return L.concat([{id:'_coc',name:'Hoàn cọc (cộng vào lương)',kind:'coc'},{id:'_bh',name:'BHXH người lao động (web tạm tính)',kind:'bh'}]);}
+function mlKeyName(k){var L=mlKeys();for(var i=0;i<L.length;i++)if(L[i].id===k)return L[i].name;return otTypeName(k);}
+/* cột MISA của 1 khoản: theo cài đặt ('' = không đưa vào), chưa cài thì theo mặc định / trùng tên cột */
+/* 30/11 (Phúc: thêm cột trong MISA): cột MISA trùng tên khoản (bỏ phần trong ngoặc, không phân biệt dấu / hoa thường) thì tự ghép,
+   vd khoản "Hỗ trợ (đi lại, ăn uống…)" ↔ cột "Hỗ trợ"; "Bồi thường tài sản (khấu trừ)" ↔ "Bồi thường tài sản". */
+function mlBare(s){return norm(String(s||'').replace(/\s*\([^)]*\)\s*$/,''));}
+function mlSuggest(k){return k.charAt(0)==='_'?'':String(otTypeName(k)).replace(/\s*\([^)]*\)\s*$/,'').trim();}
+/* cột trùng tên khoản được ưu tiên; không có thì lấy cột mặc định (ML_DEF, cột nào có trước) */
+function mlAutoIn(k,cols){var nm=mlBare(mlSuggest(k)),h='';if(nm)cols.forEach(function(c){if(!h&&mlBare(c)===nm)h=c;});
+  if(!h)(ML_DEF[k]||[]).forEach(function(d){if(!h)cols.forEach(function(c){if(!h&&mlBare(c)===mlBare(d))h=c;});});return h;}
+function mlCol(k){var m=mlCfg().map||{},h=Object.prototype.hasOwnProperty.call(m,k)?m[k]:mlAutoIn(k,mlCols());return mlHas(h)?h:'';}
+function mlHrsCol(k){var m=mlCfg().hrs||{};return mlHas(m[k])?m[k]:'';}
+function mlNoteOn(){return mlCfg().note!==false&&mlNoteCol()>=0;}
+function mlWrite(fn,msg,ms){if(!DB||OFFICE||ROLE!=='mgr')return;MLC.busy=true;render();
+  DB.doc('cfg/misaluong').rmw(function(d){d=d||{};d.map=d.map||{};d.hrs=d.hrs||{};return fn(d)||d;})
+    .then(function(d){MLC.busy=false;if(d)MLC.c=d;if(msg)toast(msg,ms);render();},function(e){MLC.busy=false;render();toast((e&&e.message)||'Chưa lưu được, thử lại.',7000);});}
+
+/* ca trong lịch ngày đó: tên ca + giờ ca, mã ca MISA */
+function mlShift(sid,dk){var c=workingOn(sid,dk);if(!c)return {txt:'Không có ca trong lịch',misa:''};
+  var U=units(shiftsOf(c.s));if(!U.length)return {txt:shiftLabel(c.s),misa:''};
+  return {txt:U.map(function(u){return u.name+(u.time&&String(u.name).indexOf(u.time)<0?' ('+u.time+')':'');}).join(' + '),misa:U.map(function(u){return u.misa||'';}).filter(Boolean).join('; ')};}
+
+/* tính số cho tháng ym trên các site đang chọn */
+function mlCalc(ym){
+  var R=ymRange(ym),P={},order=[],det=[],pend=[],un={},unS=[],warn=[],T={},TH={},unN=0;
+  hrPicked().forEach(function(x0){var x=payFresh(x0);if(!x||!x.s)return;withSite(x.s,function(){
+    var uid=curUid(),site=x.s.site||x.name,St={};x.s.staff.forEach(function(s){St[s.id]=s;});
+    var person=function(sid){var st=St[sid]||{id:sid,name:'(đã xoá)'},ok=misaCodeOk(st.code),k=ok?String(st.code).trim().toUpperCase():'x|'+uid+'|'+sid,p=P[k];
+      if(!p){p=P[k]={code:ok?String(st.code).trim():String(st.code||'').trim(),name:st.name,bad:!ok,sites:{},v:{},h:{},parts:{},po:[],un:0};order.push(k);}p.sites[site]=1;return p;};
+    var add=function(p,col,v,label,key){if(!v)return;if(col){p.v[col]=(p.v[col]||0)+v;T[col]=(T[col]||0)+v;}else{un[label]=(un[label]||0)+v;p.un+=v;unN++;var sg=key==='_coc'?'Tiền hoàn cọc':key==='_bh'?'':mlSuggest(key);if(sg&&unS.indexOf(sg)<0)unS.push(sg);}};
+    var part=function(p,label,o){var g=p.parts[label];if(!g){g=p.parts[label]={n:0,q:0,unit:o.unit||'',a:0,rem:0,ded:!!o.ded,un:false};p.po.push(label);}g.n++;g.q+=+o.q||0;g.a+=+o.a||0;g.rem+=+o.rem||0;if(o.un)g.un=true;};
+    var r=payroll(R.from,R.to);BL_NET={};var B=bookRows(r,R.from,R.to,true),N={};B.forEach(function(b){N[b.st.id]=b.gross-b.nld;});
+    var L=payLockOf(ym),D=dedSchedule(ym,N),cur=L&&L.bdd?L.bdd:D.cur;
+    if(L&&L.tot&&L.tot.gross!=null){BL_NET={};var g=bookTot(bookRows(r,R.from,R.to)).gross;if(Math.abs(g-L.tot.gross)>=1)warn.push(site+': tháng đã chốt lương nhưng dữ liệu hiện tại tính ra khác số chốt '+fmtVND(Math.abs(g-L.tot.gross))+' đ. File lấy khấu trừ theo số chốt, khoản khác theo dữ liệu hiện tại; nên mở chốt rồi chốt lại trước khi xuất.');}
+    /* khoản cộng đã duyệt */
+    otApproved(uid,R.from,R.to).forEach(function(e){if(otIsDed(e))return;var st=St[e.sid]||{},p=person(e.sid),a=otAmount(e),col=mlCol(e.t),ty=otType(e.t),q=otIsQtyE(e),sh=mlShift(e.sid,e.date),hc=q?mlHrsCol(e.t):'';
+      add(p,col,a,ty.name,e.t);
+      if(hc&&+e.hours){p.h[hc]=(p.h[hc]||0)+(+e.hours);TH[hc]=(TH[hc]||0)+(+e.hours);}
+      part(p,ty.name,{q:q?+e.hours:0,unit:q?otUnit(e.t):'',a:a,un:!col});
+      det.push({key:e.t,code:p.code,name:st.name||p.name,site:site,date:e.date,shift:sh.txt,misa:sh.misa,type:ty.name,kind:'Cộng',q:q?+e.hours:'',unit:q?otUnit(e.t):'',rate:q?+e.rate||0:'',amt:a,inM:col?a:0,col:col||'(chưa ghép cột)',hcol:hc,note:e.note||'',b:e.b||'',by:e.by||'',at:e.at||'',dby:(e.dec&&e.dec.by)||'',dat:(e.dec&&e.dec.at)||'',files:(e.files||[]).length,src:e.src==='xl'?'Thưởng xếp loại':''});});
+    /* khấu trừ: số trừ thật tháng này */
+    D.list.forEach(function(e){var o=cur[e.sid]||{},tk=Math.round(+o[e.id]||0),rem=Math.max(0,Math.round(+D.rem[e.id]||0));if(!tk&&e.date.slice(0,7)!==ym)return;
+      var st=St[e.sid]||{},p=person(e.sid),col=mlCol(e.t),ty=otType(e.t),sh=mlShift(e.sid,e.date);add(p,col,tk,ty.name,e.t);
+      part(p,ty.name,{a:tk,rem:rem,ded:1,un:!col&&tk>0});
+      det.push({key:e.t,code:p.code,name:st.name||p.name,site:site,date:e.date,shift:sh.txt,misa:sh.misa,type:ty.name,kind:'Trừ',q:'',unit:'',rate:'',amt:Math.round(+e.amount||0),tk:tk,inM:col?tk:0,col:col||'(chưa ghép cột)',hcol:'',note:(e.note||'')+' · trừ tháng này '+fmtVND(tk)+(rem?', còn '+fmtVND(rem):'')+(e.date.slice(0,7)<ym?' (khoản tháng trước chuyển sang)':''),b:e.b||'',by:e.by||'',at:e.at||'',dby:(e.dec&&e.dec.by)||'',dat:(e.dec&&e.dec.at)||'',files:(e.files||[]).length,src:''});});
+    /* phụ cấp tự tính, hoàn cọc, BHXH NLĐ */
+    var coc=cocList(uid);
+    B.forEach(function(b){var st=b.st,al=alCalc(b.x,R.from,R.to),A=st.allow||{};
+      Object.keys(al.by).forEach(function(id){var a=al.by[id];if(!a)return;var p=person(st.id),col=mlCol(id),ty=otType(id),v=+A[id]||0,txt=ty.kind==='day'?fmtVND(v)+' đ/ngày × '+Math.round(a/(v||1))+' ngày có ca':fmtVND(v)+' đ/tháng × tỷ lệ công tháng';
+        add(p,col,a,ty.name,id);part(p,ty.name,{a:a,un:!col});
+        det.push({key:id,code:p.code,name:st.name,site:site,date:'',shift:'Cả tháng (web tự tính)',misa:'',type:ty.name,kind:'Phụ cấp',q:'',unit:'',rate:'',amt:a,inM:col?a:0,col:col||'(chưa ghép cột)',hcol:'',note:txt,b:'',by:'',at:'',dby:'',dat:'',files:0,src:'Hồ sơ lương'});});
+      if(b.coc){var p=person(st.id),col=mlCol('_coc');add(p,col,b.coc,'Hoàn cọc','_coc');part(p,'Hoàn cọc',{a:b.coc,un:!col});
+        coc.forEach(function(c){if(c.sid!==st.id||c.status!=='hoan'||!c.ref||c.ref.how!=='luong'||c.ref.ym!==ym)return;
+          det.push({key:'_coc',code:p.code,name:st.name,site:site,date:c.date||'',shift:'',misa:'',type:'Hoàn cọc',kind:'Cộng',q:'',unit:'',rate:'',amt:Math.round(+c.amount||0),inM:col?Math.round(+c.amount||0):0,col:col||'(chưa ghép cột)',hcol:'',note:(c.note||'')+' · ngày giữ cọc '+dmy(c.date||''),b:'',by:'',at:'',dby:'',dat:'',files:0,src:'Sổ cọc'});});}
+      var bc=mlCol('_bh');if(bc&&b.nld){var p2=person(st.id);add(p2,bc,b.nld,'BHXH');
+        det.push({key:'_bh',code:p2.code,name:st.name,site:site,date:'',shift:'Cả tháng (web tạm tính)',misa:'',type:'BHXH người lao động',kind:'Trừ',q:'',unit:'',rate:'',amt:b.nld,inM:b.nld,col:bc,hcol:'',note:(b.bh&&b.bh.note)||'',b:'',by:'',at:'',dby:'',dat:'',files:0,src:'Hồ sơ lương'});}});
+    /* phiếu chờ duyệt (không vào file) */
+    otList(x,ym).forEach(function(e){if(e.status!=='cho')return;var st=St[e.sid]||{};pend.push([e.date,st.code||'',st.name||'',site,otTypeName(e.t),otDetail(e),otAmount(e),e.note||'',e.b||'',e.by||'']);});
+  });});
+  var rows=order.map(function(k){return P[k];}).filter(function(p){return Object.keys(p.v).some(function(c){return p.v[c];})||Object.keys(p.h).some(function(c){return p.h[c];});});
+  var noIn=order.map(function(k){return P[k];}).filter(function(p){return rows.indexOf(p)<0&&p.un;});
+  rows.sort(function(a,b){return a.name.localeCompare(b.name);});
+  det.sort(function(a,b){return a.name.localeCompare(b.name)||((a.date||'9')<(b.date||'9')?-1:(a.date||'9')>(b.date||'9')?1:0);});
+  return {ym:ym,rows:rows,noIn:noIn,det:det,pend:pend,un:un,unS:unS,unN:unN,warn:warn,T:T,TH:TH,bad:rows.filter(function(p){return p.bad;}),
+    dup:rows.filter(function(p){return Object.keys(p.sites).length>1;}),open:R.to>=todayKey()};
+}
+function mlNoteTxt(p,ym){var s='Web NS '+ymName(ym)+': '+p.po.map(function(l){var g=p.parts[l];return l+(g.q?' '+fmtH(g.q)+' '+g.unit:'')+(g.ded?' trừ ':' ')+fmtVND(g.a)+(g.n>1?' ('+g.n+' lần)':'')+(g.rem?', còn '+fmtVND(g.rem)+' sang tháng sau':'')+(g.un?' (chưa vào MISA)':'');}).join('; ');return s.length>480?s.slice(0,477)+'…':s;}
+
+/* khung trong trang Lương thêm */
+function renderMisaLuong(){mlLoad();
+  var ym=HR.otYm,adm=ROLE==='mgr'&&!OFFICE,C=mlCalc(ym),cols=mlPickCols(),K=mlKeys(),sites=hrPicked();
+  var h='<section class="panel mlbox"><div class="panel-h split"><div><h2>Xuất file nhập khẩu bảng lương MISA · '+ymName(ym)+'</h2><p>'+(sites.length>1?'Tất cả '+sites.length+' site':esc((sites[0]||{}).name||''))+'. Mỗi mã nhân viên 1 dòng (gộp các site), đúng mẫu MISA. Kèm trang <b>Chi tiet</b> từng khoản theo người, ngày, ca/giờ trong lịch, người ghi, người duyệt để đối chiếu.</p></div>'
+    +'<div class="row"><button class="btn primary" data-act="mlxlsx"'+(C.rows.length?'':' disabled')+'>Tải file MISA ('+C.rows.length+' người)</button><button class="btn ghost" data-act="mlclose">Đóng</button></div></div>';
+  var sum=Object.keys(C.T).map(function(c){return '<div class="kpi"><b>'+fmtVND(C.T[c])+'</b><span>'+esc(c)+'</span></div>';}).concat(Object.keys(C.TH).map(function(c){return '<div class="kpi"><b>'+fmtH(C.TH[c])+' giờ</b><span>'+esc(c)+'</span></div>';}));
+  h+=sum.length?'<div class="kpis">'+sum.join('')+'</div>':'<p class="sm muted">Tháng này chưa có khoản đã duyệt nào ghép được vào cột MISA.</p>';
+  var W=C.warn.slice();
+  if(C.open)W.push('Tháng '+ymName(ym)+' chưa hết, số còn thay đổi. Nên xuất sau ngày cuối tháng, khi đã duyệt hết phiếu.');
+  if(C.pend.length)W.push(C.pend.length+' khoản đang chờ duyệt (không vào file). Duyệt xong rồi xuất lại; danh sách ở trang "Chua duyet" của file.');
+  var uk=Object.keys(C.un);if(uk.length)W.push('Khoản chưa ghép cột MISA, chưa vào trang Data: '+uk.map(function(k){return k+' '+fmtVND(C.un[k])+' đ';}).join(', ')+'. Thêm cột trong bảng lương MISA đặt đúng tên '+C.unS.map(function(n){return '"'+n+'"';}).join(', ')+' rồi bấm "Tải mẫu MISA mới lên" ở cuối khung này: web tự ghép. Hoặc chọn cột ở bảng dưới.'+(C.noIn.length?' '+C.noIn.length+' người chỉ có khoản chưa ghép nên chưa có dòng.':''));
+  if(C.bad.length)W.push(C.bad.length+' người chưa có mã NV đúng mã MISA (MISA sẽ bỏ dòng): '+C.bad.slice(0,6).map(function(p){return p.name+(p.code?' ('+p.code+')':'');}).join(', ')+(C.bad.length>6?'…':'')+'. Sửa ở Hồ sơ nhân viên; ô mã tô đỏ trong file.');
+  if(C.dup.length)W.push(C.dup.length+' người làm ở nhiều site, đã cộng chung 1 dòng theo mã NV: '+C.dup.slice(0,4).map(function(p){return p.name;}).join(', ')+(C.dup.length>4?'…':'')+'.');
+  if(W.length)h+=W.map(function(w){return '<div class="req-w soft">'+esc(w)+'</div>';}).join('');
+  /* bảng ghép */
+  var mapped=function(k){return mlCol(k);};
+  h+='<details class="fold"'+(uk.length?' open':'')+'><summary><b>Ghép khoản lương thêm → cột MISA</b> <span class="sm muted">'+(adm?'quản lý chuỗi cài 1 lần, áp dụng mọi site':'quản lý chuỗi cài')+'</span></summary>'
+    +'<div class="tblwrap"><table class="tbl"><thead><tr><th>Khoản trên web</th><th>Loại</th><th>Cột MISA (số tiền)</th><th>Cột MISA (số giờ)</th><th class="n">'+ymName(ym)+'</th></tr></thead><tbody>';
+  var sumK={};C.det.forEach(function(d){sumK[d.key]=(sumK[d.key]||0)+(d.kind==='Trừ'&&d.key!=='_bh'?(d.tk||0):d.amt);});
+  K.forEach(function(k){var col=mapped(k.id),kd={qty:'Số lượng × đơn giá',amount:'Số tiền',deduct:'Khấu trừ',month:'Phụ cấp tháng (tự tính)',day:'Phụ cấp ngày (tự tính)',coc:'Sổ cọc',bh:'Web tạm tính'}[k.kind]||'';
+    var opt=function(sel,key,isH){return '<select class="in sm" data-ml="'+(isH?'h':'m')+'" data-k="'+esc(key)+'"'+(adm?'':' disabled')+'><option value="">'+(isH?'(không xuất số giờ)':'(không đưa vào MISA)')+'</option>'+cols.map(function(c){return '<option'+(c===sel?' selected':'')+'>'+esc(c)+'</option>';}).join('')+'</select>';};
+    var amtM=sumK[k.id]||0;
+    h+='<tr'+(k.off?' class="muted"':'')+'><td>'+esc(k.name)+(k.off?' <span class="sm">(đang ẩn)</span>':'')+'</td><td class="sm">'+kd+'</td><td>'+opt(col,k.id)+(k.id==='_bh'?'<div class="sm muted">MISA thường tự tính BHXH; chỉ ghép khi kế toán muốn lấy số của web.</div>':'')+'</td><td>'+(k.kind==='qty'?opt(mlHrsCol(k.id),k.id,1):'')+'</td><td class="n">'+(amtM?fmtVND(amtM):'')+'</td></tr>';});
+  h+='</tbody></table></div>'
+    +'<label class="chk"><input type="checkbox" data-ml="note"'+(mlNoteOn()?' checked':'')+(adm&&mlNoteCol()>=0?'':' disabled')+'> Ghi tóm tắt các khoản vào cột "Ghi chú" của MISA (vd: Làm thêm giờ 6 giờ 180.000; Phạt trừ 50.000)</label>'
+    +'<p class="sm muted">Mẫu cột đang dùng: '+(mlCfg().tpl?esc(mlCfg().tpl.name)+' (tải lên '+esc(fmtTime(mlCfg().tpl.at))+')':'Mau_NK_bang_luong.xlsx Phúc gửi 30/11/2026')+' · '+mlCols().length+' cột. '
+    +(adm?'Khi bảng lương MISA thêm / đổi cột: tải mẫu nhập khẩu mới từ MISA rồi chọn ở đây. <label class="btn sm">Tải mẫu MISA mới lên<input type="file" accept=".xlsx,.xls" hidden data-mltpl="1"></label>':'')+'</p></details>';
+  return h+'</section>';
+}
+
+/* tạo file */
+function mlXlsx(){var ym=HR.otYm,C=mlCalc(ym);if(!C.rows.length){toast('Tháng này chưa có khoản nào để xuất MISA.');return;}
+  var cols=mlCols(),ci=mlCodeCol(),ni=mlNameCol(),nt=mlNoteCol(),idx={},sites=hrPicked();cols.forEach(function(c,i){idx[c]=i;});
+  var scope=sites.length>1?'tat-ca-site':xfSlug(sites[0].name),F={name:'Times New Roman',size:12},bd={top:{style:'thin'},left:{style:'thin'},bottom:{style:'thin'},right:{style:'thin'}};
+  withExcel(function(EJ){var wb=new EJ.Workbook();wb.creator=TITLE;wb.calcProperties.fullCalcOnLoad=true;
+    var m=wb.addWorksheet('Data'),nc=cols.length;
+    cols.forEach(function(c,i){m.getColumn(i+1).width=20.6;});
+    m.mergeCells(2,1,2,nc);var t=m.getCell(2,1);t.value=ML_TITLE;t.font={name:'Times New Roman',size:16,bold:true};t.alignment={horizontal:'center',vertical:'middle'};m.getRow(2).height=20.25;
+    cols.forEach(function(c,i){var x=m.getCell(4,i+1);x.value=c;x.font={name:'Times New Roman',size:12,bold:true};x.fill={type:'pattern',pattern:'solid',fgColor:{argb:MISA_HEAD}};x.alignment={horizontal:'center',vertical:'middle',wrapText:true};x.border=bd;
+      if(i===ci&&/\(\*\)/.test(c))x.value={richText:[{text:c.replace(/\s*\(\*\)\s*$/,'')+' ',font:{name:'Times New Roman',size:12,bold:true}},{text:'(*)',font:{name:'Times New Roman',size:12,bold:true,color:{argb:'FFFF0000'}}}]};});
+    m.getRow(4).height=47.25;
+    C.rows.forEach(function(p,r){var n=5+r,set=function(j,v,fmt){var x=m.getCell(n,j+1);x.value=v;x.font=F;if(fmt)x.numFmt=fmt;};
+      set(ci,p.code||'');set(ni,p.name);if(p.bad)xFill(m.getCell(n,ci+1),'FFFFD7D5');
+      Object.keys(p.v).forEach(function(c){if(idx[c]!=null&&p.v[c])set(idx[c],Math.round(p.v[c]),'#,##0');});
+      Object.keys(p.h).forEach(function(c){if(idx[c]!=null&&p.h[c])set(idx[c],Math.round(p.h[c]*100)/100,'#,##0.##');});
+      if(nt>=0&&mlNoteOn())set(nt,mlNoteTxt(p,ym));});
+    m.views=[{state:'frozen',xSplit:2,ySplit:4}];
+    /* trang ẩn như mẫu */
+    var hs=wb.addWorksheet('Tensheet',{state:'hidden'});cols.forEach(function(c,i){hs.getCell(4,i+1).value=c;});
+    var codes={};C.rows.forEach(function(p){if(p.code)codes[p.code]=1;});var CL=Object.keys(codes);CL.forEach(function(c,i){hs.getCell(5+i,1).value=c;});
+    var lastTh=cols[nc-1];if(/^thac mac/.test(norm(lastTh))){hs.getCell(4,nc).value='Không thắc mắc';hs.getCell(5,nc).value='Chưa xử lý';hs.getCell(6,nc).value='Đã xử lý';}
+    try{wb.definedNames.add("Tensheet!$A$4:$A$"+(4+CL.length),'RangeData0');}catch(e){}
+    /* chi tiết */
+    var dc=[['Mã NV',13],['Họ tên',24],['Site',22],['Ngày',11,'d'],['Thứ',6],['Ca trong lịch (giờ ca)',30,'w'],['Mã ca MISA',12],['Khoản',24],['Cộng / trừ',9],['Số lượng',9,'n'],['Đơn vị',7],['Đơn giá',11,'m'],['Thành tiền',13,'m'],['Vào MISA tháng này',14,'m'],['Cột MISA',22],['Cột số giờ',18],['Lý do / ghi chú',40,'w'],['Mã phiếu',13],['Người ghi',16],['Ghi lúc',16],['Người duyệt',16],['Duyệt lúc',16],['Số ảnh',7],['Nguồn',14]];
+    var tm=function(s){return s?fmtTime(s):'';};
+    var ds=xfSheet(wb,'Chi tiet',dc,C.det.map(function(d){return [d.code,d.name,d.site,d.date,d.date?DAYS[dow(d.date)]:'',d.shift,d.misa,d.type,d.kind,d.q,d.unit,d.rate,d.amt,d.inM,d.col,d.hcol,d.note,d.b,d.by,tm(d.at),d.dby,tm(d.dat),d.files||'',d.src];}),'Chi tiết lương thêm '+ymName(ym)+' · '+(sites.length>1?'tất cả site':sites[0].name)+' · mỗi dòng 1 khoản');
+    ds.views=[{state:'frozen',xSplit:2,ySplit:3}];
+    /* kiểm tra: tổng Data = tổng Chi tiet */
+    var k=wb.addWorksheet('Kiem tra');xHeader(k,[['Cột MISA',34],['Tổng trang Data',18],['Tổng trang Chi tiet',18],['Khớp',10]]);var kr=2,last=4+C.rows.length,dl=3+C.det.length;
+    var colL=function(i){return xColL(i+1);};
+    Object.keys(C.T).forEach(function(c){var L=colL(idx[c]),dv=C.det.reduce(function(a,d){return a+(d.col===c?d.inM:0);},0),tv=Math.round(C.T[c]);k.getCell(kr,1).value=c;k.getCell(kr,2).value={formula:'SUM(Data!'+L+'5:'+L+last+')',result:tv};k.getCell(kr,3).value={formula:"SUMIFS('Chi tiet'!N4:N"+dl+",'Chi tiet'!O4:O"+dl+',A'+kr+')',result:dv};k.getCell(kr,4).value={formula:'IF(ROUND(B'+kr+'-C'+kr+',0)=0,"Khớp","LỆCH")',result:Math.round(tv-dv)===0?'Khớp':'LỆCH'};[2,3].forEach(function(j){k.getCell(kr,j).numFmt='#,##0';});kr++;});
+    Object.keys(C.TH).forEach(function(c){var L=colL(idx[c]),dv=C.det.reduce(function(a,d){return a+(d.hcol===c?+d.q||0:0);},0),tv=Math.round(C.TH[c]*100)/100;k.getCell(kr,1).value=c+' (giờ)';k.getCell(kr,2).value={formula:'SUM(Data!'+L+'5:'+L+last+')',result:tv};k.getCell(kr,3).value={formula:"SUMIFS('Chi tiet'!J4:J"+dl+",'Chi tiet'!P4:P"+dl+',"'+c.replace(/"/g,'""')+'")',result:dv};k.getCell(kr,4).value={formula:'IF(ROUND(B'+kr+'-C'+kr+',2)=0,"Khớp","LỆCH")',result:Math.abs(tv-dv)<0.005?'Khớp':'LỆCH'};kr++;});
+    kr++;k.getCell(kr,1).value='Khoản chưa ghép cột (không có trong trang Data)';k.getCell(kr,1).font={bold:true};kr++;
+    var uk=Object.keys(C.un);if(!uk.length){k.getCell(kr,1).value='Không có';kr++;}uk.forEach(function(u){k.getCell(kr,1).value=u;k.getCell(kr,2).value=C.un[u];k.getCell(kr,2).numFmt='#,##0';kr++;});
+    kr++;[['Cách nhập MISA: mở bảng lương '+ymName(ym)+' trên MISA → Nhập khẩu → chọn file này, trang "Data". MISA đọc mã NV ở cột A, tên cột ở dòng 4, dữ liệu từ dòng 5.'],['Trang Data chỉ có người có số; cột không ghép để trống. Lần đầu nên thử với vài người và xem MISA có ghi đè cột trống thành 0 không.'],['Số lấy giống Bảng lương tháng trên web: khoản đã duyệt có ngày trong tháng, phụ cấp tự tính, khấu trừ đã áp trần 30% (phần còn lại chuyển tháng sau), hoàn cọc tháng này.'],['Phiếu chờ duyệt không vào file (trang "Chua duyet"). Sửa / duyệt trên web rồi xuất lại, không sửa tay trang Data để web và MISA khớp nhau.']].forEach(function(r){k.getCell(kr,1).value=r[0];kr++;});
+    xfSheet(wb,'Chua duyet',[['Ngày',11,'d'],['Mã NV',12],['Họ tên',24],['Site',22],['Khoản',22],['Chi tiết',20],['Thành tiền',13,'m'],['Lý do',36,'w'],['Mã phiếu',13],['Người ghi',16]],C.pend,'Phiếu chờ duyệt '+ymName(ym)+' · KHÔNG có trong trang Data');
+    return wb;},'Bang_luong_MISA_'+scope+'_'+ym+'.xlsx');
+}
+function xColL(n){var s='';while(n>0){var r=(n-1)%26;s=String.fromCharCode(65+r)+s;n=Math.floor((n-1)/26);}return s;}
+
+/* đọc mẫu MISA mới: tên cột ở dòng có "Mã nhân viên" của trang Data (hoặc trang đầu) */
+function mlTplRead(f){var fr=new FileReader();fr.onload=function(){loadXLSX().then(function(X){var wb;try{wb=X.read(new Uint8Array(fr.result),{type:'array'});}catch(e){toast('Không đọc được file này (.xlsx, không đặt mật khẩu).',8000);return;}
+    var sn=wb.SheetNames.indexOf('Data')>=0?'Data':wb.SheetNames[0],R=X.utils.sheet_to_json(wb.Sheets[sn],{header:1,defval:'',raw:false}),hi=R.findIndex(function(r){return r.some(function(c){return /^ma nhan vien/.test(norm(c));});});
+    if(hi<0){toast('Không thấy dòng tên cột có "Mã nhân viên" trong file. Chọn đúng file mẫu nhập khẩu bảng lương tải từ MISA.',9000);return;}
+    var H=R[hi].map(function(c){return String(c||'').replace(/\s+/g,' ').trim();});while(H.length&&!H[H.length-1])H.pop();
+    if(H.length<3||H.some(function(c){return !c;})){toast('Dòng tên cột có ô trống, không dùng được làm mẫu.',8000);return;}
+    var old=mlCols(),gone=old.filter(function(c){return H.indexOf(c)<0;}),neu=H.filter(function(c){return old.indexOf(c)<0;}),sm=mlCfg().map||{},auto=[];
+    mlKeys().forEach(function(k){if(Object.prototype.hasOwnProperty.call(sm,k.id)&&sm[k.id])return;var a=mlAutoIn(k.id,H);if(a&&neu.indexOf(a)>=0){auto.push(mlSuggest(k.id)+' → '+a);}});
+    mlWrite(function(d){d.cols=H;d.tpl={name:f.name,at:new Date().toISOString(),by:meName()};mlKeys().forEach(function(k){if(d.map[k.id]===''&&mlAutoIn(k.id,H)&&neu.indexOf(mlAutoIn(k.id,H))>=0)delete d.map[k.id];});return d;},'Đã dùng mẫu '+f.name+': '+H.length+' cột'+(neu.length?', cột mới: '+neu.join(', '):'')+(auto.length?'. Tự ghép: '+auto.join(', '):'')+(gone.length?'. Cột không còn: '+gone.join(', ')+' (khoản ghép vào cột này cần ghép lại)':'')+'.',12000);});};fr.readAsArrayBuffer(f);}
+
+$app.addEventListener('click',function(e){var b=e.target.closest('[data-act]');if(!b)return;var a=b.dataset.act;
+  if(a==='mlopen'){HR.mlOpen=!HR.mlOpen;render();}
+  else if(a==='mlclose'){HR.mlOpen=false;render();}
+  else if(a==='mlxlsx')mlXlsx();});
+$app.addEventListener('change',function(e){var t=e.target,ds=t.dataset||{};
+  if(ds.mltpl&&t.files&&t.files[0]){var f=t.files[0];t.value='';mlTplRead(f);return;}
+  if(!ds.ml)return;
+  if(ds.ml==='note'){var on=t.checked;mlWrite(function(d){d.note=on;return d;},on?'File MISA sẽ ghi tóm tắt vào cột Ghi chú.':'File MISA để trống cột Ghi chú.');return;}
+  var k=ds.k,v=t.value;mlWrite(function(d){(ds.ml==='h'?d.hrs:d.map)[k]=v;return d;},'Đã ghép "'+mlKeyName(k)+'" → '+(v||(ds.ml==='h'?'không xuất số giờ':'không đưa vào MISA'))+'.');});
 
 /* ================= ĐỀ XUẤT TĂNG LƯƠNG / ĐỔI VỊ TRÍ GỬI GIÁM ĐỐC (31/10/2026, Phúc) =================
    Có ở 2 nơi, cùng 1 cách làm:
