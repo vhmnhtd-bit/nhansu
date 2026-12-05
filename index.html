@@ -1816,7 +1816,7 @@ body{margin:0}
 @media (max-width:600px){.ab-in{padding:6px 16px}.ab-brand small,.ab-chip span{display:none}.ab-chip{padding:3px}.ab-chip svg{display:none}}
 </style>
 <div id="xc-login" class="xc-login" hidden></div>
-<script id="xc-shim">window.XC_BUILD='2026-12-05 15:23';
+<script id="xc-shim">window.XC_BUILD='2026-12-05 15:39';
 (function(){
 'use strict';
 var TOKEN_KEY='xc_token';
@@ -6527,7 +6527,7 @@ function renderOt(){
   if(HR.otv==='duyet')return h+renderOtInbox(L);
   if(HR.otv==='thuong')return h+renderBonus();
   if(HR.otv==='so')return h+(typeof renderSo==='function'?renderSo():''); /* 05/12: sổ theo dõi ngày (otso.js) */
-  if(HR.otv==='coc'){var xc=otX();return h+(xc?'<div class="hrctl">'+otSiteSel(xc)+'</div><div class="req-w soft">Thu cọc trái BLLĐ 2019 Điều 17. Sổ này chỉ để hoàn trả số đã giữ trước đây; web không ghi cọc mới.</div>'+renderCoc(xc):'');}
+  if(HR.otv==='coc'){var xc=otX();return h+(xc?'<div class="hrctl">'+otSiteSel(xc)+'</div><div class="req-w soft"><b>Lưu ý luật.</b> BLLĐ 2019 Điều 17 cấm buộc người lao động nộp tiền cọc hoặc giữ lương làm cọc. Sổ này ghi số cọc đang giữ để theo dõi và hoàn trả đủ cho nhân viên.</div>'+renderCoc(xc):'');}
   h+='<div class="hrctl"><label class="fl">Loại khoản<select class="in" data-hr="otTy"><option value="">Mọi khoản</option><option value="+"'+(HR.otTy==='+'?' selected':'')+'>Khoản cộng</option><option value="-"'+(HR.otTy==='-'?' selected':'')+'>Khoản trừ</option>'+otTypes(true).filter(function(t){return t.kind==='qty'||t.kind==='amount'||t.kind==='deduct';}).map(function(t){return '<option value="'+esc(t.id)+'"'+(HR.otTy===t.id?' selected':'')+'>'+esc(t.name)+'</option>';}).join('')+'</select></label>'
     +'<label class="fl">Tìm nhân viên<input class="in" id="ot-q" data-hr="otQ" value="'+esc(HR.otQ||'')+'" placeholder="Tên hoặc mã NV" autocomplete="off"></label>'
     +'<label class="fl">Trạng thái<select class="in" data-hr="otSt"><option value="">Tất cả</option>'+Object.keys(OT_ST).map(function(k){return '<option value="'+k+'"'+(HR.otSt===k?' selected':'')+'>'+OT_ST[k][0]+'</option>';}).join('')+'</select></label></div>';
@@ -9041,7 +9041,7 @@ function bhCalc(x,ym){
 
 /* ---------- khoản thêm, thưởng, khấu trừ, hoàn cọc của 1 site trong tháng ---------- */
 function otIsDed(e){return otType(e.t).kind==='deduct';}
-function cocList(uid){var h=HRD[uid],d=h&&h.ot&&h.ot.coc;return (d&&d.list)||[];}
+function cocList(uid){var h=HRD[uid],d=h&&h.ot&&h.ot.coc;return ((d&&d.list)||[]).filter(function(c){return c.status!=='huy';});}/* 05/12/2026: dòng 'huy' (ghi nhầm, đã huỷ) giữ trong sổ để tra, không tính */
 function otAllDocs(uid){var h=HRD[uid];return h&&h.ot?h.ot:{};}
 function otApproved(uid,from,to){
   var D=otAllDocs(uid),out=[];Object.keys(D).forEach(function(k){if(!/^\d{4}-\d{2}$/.test(k))return;((D[k]||{}).list||[]).forEach(function(e){if(e.status==='duyet'&&e.date>=from&&e.date<=to)out.push(e);});});return out;}
@@ -9209,12 +9209,14 @@ $app.addEventListener('change',function(e){var t=e.target,k=t.dataset&&t.dataset
    Thưởng xếp loại: cfg/bonus = {g: {<xếp loại>: số tiền}}; cuối tháng lập phiếu thưởng (t 'thuong', src 'xl', xlym) từ điểm tháng, quản lý duyệt.
    Khấu trừ: khoản kind 'deduct' (ảnh biên bản bắt buộc), quản lý duyệt; Bảng lương trừ mỗi tháng tối đa 30% (bangluong.js).
    Sổ cọc: site/<mã>/ot/coc = {list:[{id,sid,amount,date,note,status:'giu'|'hoan',ref:{how:'luong'|'rieng',ym,date,by,at},by,at}]}.
-     Thu cọc trái BLLĐ 2019 Điều 17 nên web không ghi cọc mới; sổ chỉ để hoàn trả số đã giữ. Chỉ quản lý chuỗi nhập và đánh dấu hoàn trả. */
+     Thu cọc trái BLLĐ 2019 Điều 17 nên web không ghi cọc mới; sổ chỉ để hoàn trả số đã giữ. Chỉ quản lý chuỗi nhập và đánh dấu hoàn trả.
+     05/12/2026 (Phúc): CHT cũng được ghi cọc (từng người hoặc nhập Excel), đánh dấu hoàn trả, huỷ dòng ghi nhầm (status 'huy'); có hiệu lực ngay, không cần duyệt. Máy chủ: checkCoc_. */
+function cocCan(){return costAdmin()||ROLE==='demo'||(ROLE==='cht'&&hrCanEdit('e_ot'));}
 var BON={g:null,loaded:false,busy:false,edit:null};
 var BON_GRADES=['Xuất sắc','Tốt','Cần cải thiện','Yếu – xem xét'];
 function bonLoad(){if(BON.loaded||BON.busy||!DB)return;BON.busy=true;DB.doc('cfg/bonus').get().then(function(sn){BON.g=(sn.exists&&sn.data().g)||null;BON.loaded=true;BON.busy=false;render();},function(){BON.loaded=true;BON.busy=false;});}
 function bonOf(gr){return BON.g&&+BON.g[gr]||0;}
-HR.alEd=null;HR.bnYm=ymAdd(todayKey().slice(0,7),-1);HR.bnAmt={};HR.dd={t:'bt',date:todayKey()};HR.ddFiles=[];HR.cocRef=null;HR.cocPrev=null;HR.psPrev=null;
+HR.alEd=null;HR.bnYm=ymAdd(todayKey().slice(0,7),-1);HR.bnAmt={};HR.dd={t:'bt',date:todayKey()};HR.ddFiles=[];HR.cocRef=null;HR.cocPrev=null;HR.cocN={date:todayKey()};HR.cocDel=null;HR.psPrev=null;
 
 /* ghi nhiều nhân viên 1 lần (quản lý chuỗi): đọc bản mới nhất của site rồi sửa đúng các trường trong patch */
 function hrPatchMany(x,P,done){
@@ -9300,17 +9302,23 @@ function ddSave(){
 }
 /* sổ cọc */
 function renderCoc(x){
-  var mgr=costAdmin(),L=cocList(x.uid).slice().sort(function(a,b){return (a.status==='hoan')-(b.status==='hoan')||(a.date<b.date?-1:1);}),hold=L.filter(function(c){return c.status!=='hoan';});
+  var mgr=cocCan(),L=cocList(x.uid).slice().sort(function(a,b){return (a.status==='hoan')-(b.status==='hoan')||(a.date<b.date?-1:1);}),hold=L.filter(function(c){return c.status!=='hoan';});
   var tot=hold.reduce(function(a,c){return a+(+c.amount||0);},0),P=HR.cocPrev&&HR.cocPrev.uid===x.uid?HR.cocPrev:null;
-  var h='<section class="panel"><div class="panel-h split"><div><h2>Sổ cọc để hoàn trả <span class="count">'+hold.length+' còn giữ</span></h2><p>Ghi số tiền cọc các site đã giữ của nhân viên trước đây để trả lại; không ghi cọc mới. Hoàn trả bằng cách cộng vào lương 1 tháng (hiện ở Bảng lương) hoặc trả riêng. Người đã nghỉ việc mà còn cọc hiện đầu danh sách.'+(mgr?'':' Chỉ quản lý chuỗi nhập và đánh dấu hoàn trả.')+'</p></div>'
+  var h='<section class="panel"><div class="panel-h split"><div><h2>Sổ cọc <span class="count">'+hold.length+' còn giữ</span></h2><p>Ghi số tiền cọc đang giữ của nhân viên và đánh dấu khi đã hoàn trả. Hoàn trả bằng cách cộng vào lương 1 tháng (hiện ở Bảng lương) hoặc trả riêng. Người đã nghỉ việc mà còn cọc hiện đầu danh sách.'+(mgr?' Ghi xong có hiệu lực ngay; ghi nhầm thì bấm Huỷ dòng rồi ghi lại.':' Chỉ quản lý chuỗi và CHT nhập, đánh dấu hoàn trả.')+'</p></div>'
     +(mgr?'<div class="row"><button class="btn sm" data-act="coctpl" data-id="'+esc(x.uid)+'">Tải file mẫu</button><label class="btn sm">Nhập sổ cọc từ Excel<input type="file" accept=".xlsx,.xls" hidden data-cocfile="'+esc(x.uid)+'"></label></div>':'')+'</div>';
+  if(mgr){var N=HR.cocN||(HR.cocN={date:todayKey()}),stf=obStaff(x);
+    h+='<div class="fgrid cocadd"><label class="fl">Nhân viên<select class="in" data-cocn="sid"><option value="">Chọn</option>'+stf.map(function(st){return '<option value="'+esc(st.id)+'"'+(N.sid===st.id?' selected':'')+'>'+esc(st.name)+(st.code?' · '+esc(st.code):'')+'</option>';}).join('')+'</select></label>'
+      +'<label class="fl">Số tiền cọc (đ)<input class="in" inputmode="numeric" data-cocn="amount" value="'+esc(N.amount||'')+'" placeholder="vd 500.000"></label>'
+      +'<label class="fl">Ngày giữ<input class="in" type="date" data-cocn="date" value="'+esc(N.date||'')+'" max="'+todayKey()+'"></label>'
+      +'<label class="fl">Ghi chú<input class="in" data-cocn="note" value="'+esc(N.note||'')+'" maxlength="200" placeholder="vd cọc đồng phục"></label></div>'
+      +'<div class="row"><button class="btn primary" data-act="cocadd" data-id="'+esc(x.uid)+'">Ghi vào sổ cọc</button></div>';}
   if(P){h+='<div class="req-w soft">File <b>'+esc(P.name)+'</b>: '+P.rows.filter(function(r){return !r.err;}).length+' dòng hợp lệ, '+P.rows.filter(function(r){return r.err;}).length+' dòng lỗi (bỏ qua).</div><div class="tblwrap"><table class="tbl"><thead><tr><th>Mã NV</th><th>Họ tên</th><th class="n">Số tiền</th><th>Ngày giữ</th><th>Ghi chú</th><th>Kiểm tra</th></tr></thead><tbody>'
       +P.rows.map(function(r){return '<tr><td class="mono">'+esc(r.code)+'</td><td>'+esc(r.name)+'</td><td class="n">'+(r.amount?fmtVND(r.amount):'')+'</td><td>'+(r.date?dmy(r.date):'')+'</td><td class="sm">'+esc(r.note)+'</td><td>'+(r.err?'<span class="pill no">'+esc(r.err)+'</span>':r.warn?'<span class="pill wait">'+esc(r.warn)+'</span>':'<span class="pill ok">OK</span>')+'</td></tr>';}).join('')+'</tbody></table></div><div class="row"><button class="btn primary" data-act="cocsave">Lưu vào sổ cọc</button><button class="btn ghost" data-act="cocdrop">Huỷ</button></div>';}
   if(!L.length)return h+'<p class="sm muted">Sổ cọc trống.</p></section>';
   h+='<div class="kpis"><div class="kpi"><b>'+fmtVND(tot)+'</b><span>còn phải trả (đ)</span></div><div class="kpi"><b>'+hold.length+'</b><span>người còn giữ cọc</span></div></div>';
   var ord=L.map(function(c){var st=x.s.staff.filter(function(s){return s.id===c.sid;})[0]||{};return {c:c,st:st,gone:st.quitDate&&st.quitDate<todayKey()};}).sort(function(a,b){return (a.c.status==='hoan')-(b.c.status==='hoan')||(b.gone?1:0)-(a.gone?1:0);});
   h+='<div class="tblwrap"><table class="tbl"><thead><tr><th>Mã NV</th><th>Họ tên</th><th class="n">Số tiền</th><th>Ngày giữ</th><th>Ghi chú</th><th>Trạng thái</th><th></th></tr></thead><tbody>'+ord.map(function(o){var c=o.c,R=HR.cocRef&&HR.cocRef.id===c.id?HR.cocRef:null;
-    var act=c.status==='hoan'?'':mgr?(R?'<div class="row"><select class="in" data-cocr="how"><option value="luong"'+(R.how==='luong'?' selected':'')+'>Cộng vào lương tháng</option><option value="rieng"'+(R.how==='rieng'?' selected':'')+'>Đã trả riêng ngày</option></select>'+(R.how==='luong'?'<input class="in" type="month" data-cocr="ym" value="'+esc(R.ym)+'">':'<input class="in" type="date" data-cocr="date" value="'+esc(R.date)+'" max="'+todayKey()+'">')+'<button class="btn sm primary" data-act="cocok" data-id="'+esc(x.uid)+'">Lưu</button><button class="btn sm ghost" data-act="coccancel">Huỷ</button></div>':'<button class="btn sm" data-act="cocref" data-id="'+esc(c.id)+'">Hoàn trả…</button>'):'';
+    var act=c.status==='hoan'?'':mgr?(R?'<div class="row"><select class="in" data-cocr="how"><option value="luong"'+(R.how==='luong'?' selected':'')+'>Cộng vào lương tháng</option><option value="rieng"'+(R.how==='rieng'?' selected':'')+'>Đã trả riêng ngày</option></select>'+(R.how==='luong'?'<input class="in" type="month" data-cocr="ym" value="'+esc(R.ym)+'">':'<input class="in" type="date" data-cocr="date" value="'+esc(R.date)+'" max="'+todayKey()+'">')+'<button class="btn sm primary" data-act="cocok" data-id="'+esc(x.uid)+'">Lưu</button><button class="btn sm ghost" data-act="coccancel">Huỷ</button></div>':'<div class="row"><button class="btn sm" data-act="cocref" data-id="'+esc(c.id)+'">Hoàn trả…</button>'+(HR.cocDel===c.id?'<button class="btn sm danger" data-act="cocdel" data-id="'+esc(x.uid+'|'+c.id)+'">Bấm lần nữa để huỷ</button>':'<button class="btn sm ghost danger" data-act="cocdel" data-id="'+esc(x.uid+'|'+c.id)+'">Huỷ dòng</button>')+'</div>'):'';
     return '<tr'+(o.gone&&c.status!=='hoan'?' class="hot"':'')+'><td class="mono">'+esc(o.st.code||'')+'</td><td>'+esc(o.st.name||'(đã xoá)')+(o.gone?' <span class="pill no">Đã nghỉ</span>':'')+'</td><td class="n"><b>'+fmtVND(c.amount)+'</b></td><td>'+(c.date?dmy(c.date):'')+'</td><td class="sm">'+esc(c.note||'')+'</td><td>'+(c.status==='hoan'?'<span class="pill ok">Đã hoàn</span><div class="sm muted">'+(c.ref.how==='luong'?'cộng vào lương '+ymName(c.ref.ym):'trả riêng '+dmy(c.ref.date))+'</div>':'<span class="pill wait">Còn giữ</span>')+'</td><td>'+act+'</td></tr>';}).join('')+'</tbody></table></div>';
   return h+'</section>';
 }
@@ -9332,10 +9340,17 @@ function cocRead(uid,file){var x=hrSite(uid);if(!x)return;
       if(!st)o.err='Không có nhân viên này';else if(cocList(x.uid).some(function(c){return c.sid===st.id&&+c.amount===a&&(c.date||'')===o.date;}))o.err='Đã có trong sổ';else if(!o.date)o.warn='Không có ngày giữ';
       out.push(o);});
     if(!out.length){toast('File không có dòng nào có số tiền.');return;}HR.cocPrev={uid:uid,name:file.name,rows:out};render();});}
-function cocSave(){var P=HR.cocPrev,x=P&&hrSite(P.uid);if(!x||!costAdmin())return;var at=new Date().toISOString(),E=P.rows.filter(function(r){return !r.err;}).map(function(r){return {id:'c'+rid(),sid:r.sid,amount:r.amount,date:r.date,note:r.note,status:'giu',by:meName(),at:at};});
+function cocSave(){var P=HR.cocPrev,x=P&&hrSite(P.uid);if(!x||!cocCan())return;var at=new Date().toISOString(),E=P.rows.filter(function(r){return !r.err;}).map(function(r){return {id:'c'+rid(),sid:r.sid,amount:r.amount,date:r.date,note:r.note,status:'giu',by:meName(),at:at};});
   if(!E.length){toast('Không có dòng hợp lệ.');return;}
   hrdWrite(x.uid,'ot','coc',function(d){(d.list||(d.list=[])).push.apply(d.list,E);},'Đã lưu '+E.length+' dòng vào sổ cọc.').then(function(d){if(d)HR.cocPrev=null;});}
-function cocRefund(uid){var R=HR.cocRef,x=hrSite(uid);if(!R||!x||!costAdmin())return;
+function cocAdd(uid){var x=hrSite(uid),N=HR.cocN||{},a=Math.round(parseNum(N.amount));if(!x||!cocCan())return;
+  if(!N.sid){toast('Chọn nhân viên.');return;}if(!(a>0)){toast('Điền số tiền cọc.');return;}if(N.date&&(!/^\d{4}-\d{2}-\d{2}$/.test(N.date)||N.date>todayKey())){toast('Ngày giữ không quá hôm nay.');return;}
+  if(cocList(x.uid).some(function(c){return c.sid===N.sid&&+c.amount===a&&(c.date||'')===(N.date||'')&&c.status!=='hoan';})){toast('Dòng này đã có trong sổ cọc.');return;}
+  var e={id:'c'+rid(),sid:N.sid,amount:a,date:N.date||'',note:String(N.note||'').trim(),status:'giu',by:meName(),at:new Date().toISOString()};
+  hrdWrite(x.uid,'ot','coc',function(d){(d.list||(d.list=[])).push(e);},'Đã ghi cọc '+fmtVND(a)+' đ của '+staffName(x,N.sid)+'.').then(function(d){if(d){HR.cocN={date:todayKey()};render();}});}
+function cocCancel(uid,cid){var x=hrSite(uid);if(!x||!cocCan())return;HR.cocDel=null;
+  hrdWrite(x.uid,'ot','coc',function(d){var hit=false;(d.list||[]).forEach(function(c){if(c.id===cid&&c.status==='giu'){c.status='huy';c.ref={how:'huy',by:meName(),at:new Date().toISOString()};hit=true;}});if(!hit)return false;},'Đã huỷ dòng cọc.');}
+function cocRefund(uid){var R=HR.cocRef,x=hrSite(uid);if(!R||!x||!cocCan())return;
   if(R.how==='luong'&&!/^\d{4}-\d{2}$/.test(R.ym||'')){toast('Chọn tháng cộng vào lương.');return;}if(R.how==='rieng'&&!/^\d{4}-\d{2}-\d{2}$/.test(R.date||'')){toast('Chọn ngày đã trả.');return;}
   if(R.how==='luong'&&withSite(x.s,function(){return payLockOf(R.ym);})){toast(ymName(R.ym)+' đã chốt lương. Chọn tháng chưa chốt hoặc mở chốt.',7000);return;}
   hrdWrite(x.uid,'ot','coc',function(d){var hit=false;(d.list||[]).forEach(function(c){if(c.id===R.id&&c.status!=='hoan'){c.status='hoan';c.ref={how:R.how,ym:R.how==='luong'?R.ym:'',date:R.how==='rieng'?R.date:'',by:meName(),at:new Date().toISOString()};hit=true;}});if(!hit)return false;},
@@ -9414,12 +9429,14 @@ $app.addEventListener('click',function(e){
   if(a==='ddsave'){ddSave();return;}if(a==='ddrm'){HR.ddFiles.splice(+v,1);render();return;}
   if(a==='coctpl'){cocTpl(id);return;}if(a==='cocsave'){cocSave();return;}if(a==='cocdrop'){HR.cocPrev=null;render();return;}
   if(a==='cocref'){HR.cocRef={id:id,how:'luong',ym:todayKey().slice(0,7),date:todayKey()};render();return;}if(a==='coccancel'){HR.cocRef=null;render();return;}if(a==='cocok'){cocRefund(id);return;}
+  if(a==='cocadd'){cocAdd(id);return;}if(a==='cocdel'){var q=String(id).split('|');if(HR.cocDel!==q[1]){HR.cocDel=q[1];render();return;}cocCancel(q[0],q[1]);return;}
   if(a==='pstpl'){psTpl();return;}if(a==='psapply'){psApply();return;}if(a==='psdrop'){HR.psPrev=null;render();return;}
 });
 function lthInput(e){var t=e.target,ds=t.dataset||{};
   if(ds.bon&&BON.edit){var w=Math.round(parseNum(t.value));BON.edit[ds.bon]=w>0?w:0;return;}
   if(ds.bna){var z=Math.round(parseNum(t.value));HR.bnAmt[ds.bna]=z>0?z:0;if(e.type==='change')render();return;}
   if(ds.dd){HR.dd[ds.dd]=t.value;if(e.type==='change'&&(ds.dd==='t'||ds.dd==='sid'))render();return;}
+  if(ds.cocn){(HR.cocN||(HR.cocN={}))[ds.cocn]=t.value;return;}
   if(ds.cocr&&HR.cocRef){HR.cocRef[ds.cocr]=t.value;if(ds.cocr==='how'&&e.type==='change')render();return;}
 }
 $app.addEventListener('input',lthInput);$app.addEventListener('change',lthInput);
