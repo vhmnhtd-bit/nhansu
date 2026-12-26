@@ -2231,6 +2231,27 @@ h1 .ib{width:20px;height:20px;font-size:12px}
 select.mi-need{border-color:#f59e0b;background-color:#fffbeb}
 .mi-file{display:flex;align-items:center;flex-wrap:wrap}
 .mi-file .ib{margin-right:4px}
+
+/* ---------- Giờ đóng cửa theo ngày (giodong.js, 26/12) ---------- */
+.gd-sec{display:flex;align-items:center;flex-wrap:wrap;gap:8px 12px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--ground)}
+.gd-sec .gd-l{font-weight:700;font-size:13.5px}
+.gd-sec .seg{gap:6px}
+.gd-sec .opt{flex-direction:row;align-items:baseline;gap:6px;min-width:72px;justify-content:center;font-size:14px}
+.gd-sec .opt small{font-weight:500;font-size:11.5px;color:var(--muted)}
+.gd-sec .opt.on small{color:inherit}
+.gd-sec .gd-n{font-size:13px;color:var(--accent);font-weight:600}
+.gd-sec .gd-n.warn{color:#b54708}
+.gd-sec .ib{margin-left:auto}
+tr.gd-off th,tr.gd-off td{opacity:.45}
+tr.gd-off .gd-mv{display:block;font-weight:600;color:var(--accent);opacity:1}
+#devmodal #devh .ib,#devmodal .devt-h > b .ib{margin-left:6px;vertical-align:middle}
+#devmodal .devact{align-items:center}
+.gd-sec .gd-f{display:flex;align-items:flex-end;flex-wrap:wrap;gap:8px 10px;flex-basis:100%}
+.gd-sec .gd-f label{display:flex;flex-direction:column;gap:3px;font-size:12px;color:var(--muted);font-weight:600}
+.gd-sec .gd-f .in{width:120px}
+.gd-sec .gd-f [data-gdf="hours"]{width:72px}
+.gd-sec .gd-f .ib{margin-left:0;align-self:center}
+.gd-sec .gd-f{order:5}
 </style>
 </head>
 <body>
@@ -2415,7 +2436,7 @@ body{margin:0}
 @media (max-width:600px){.ab-in{padding:6px 16px}.ab-brand small,.ab-chip span{display:none}.ab-chip{padding:3px}.ab-chip svg{display:none}}
 </style>
 <div id="xc-login" class="xc-login" hidden></div>
-<script id="xc-shim">window.XC_BUILD='2026-12-20 17:24';
+<script id="xc-shim">window.XC_BUILD='2026-12-26 12:12';
 (function(){
 'use strict';
 var TOKEN_KEY='xc_token';
@@ -9586,7 +9607,7 @@ function holSiteTxt(h){if(!h.sites||!h.sites.length)return 'Toàn chuỗi';retur
 function holFmt(dk){return dk?dk.slice(8)+'/'+dk.slice(5,7)+'/'+dk.slice(0,4):'';}
 function renderHol(){
   holLoad();var adm=costAdmin(),ed=HOL.edit,L=ed||holList(),ys={},y=HOL.y||String(new Date().getFullYear());
-  L.forEach(function(h){if(h.from)ys[h.from.slice(0,4)]=1;});ys[y]=1;
+  L.forEach(function(h){if(h.from)ys[h.from.slice(0,4)]=1;});ys[y]=1;var cy=new Date().getFullYear();ys[String(cy)]=1;ys[String(cy+1)]=1; /* 26/12: luôn có năm sau để thêm ngày lễ năm mới */
   var rows=L.map(function(h,i){return {h:h,i:i};}).filter(function(r){return (r.h.from||'').slice(0,4)===y||(r.h.to||'').slice(0,4)===y||!r.h.from;}).sort(function(a,b){return (a.h.from||'9')<(b.h.from||'9')?-1:1;});
   var h='<details class="panel fold"'+(ed?' open':'')+'><summary><h2>Ngày lễ &amp; lương ngày lễ</h2></summary>'
     +'<p class="sm">Mỗi ngày lễ một hệ số. <b>PT</b> làm ngày lễ: tổng = hệ số × đơn giá giờ (300% là thêm 200%). <b>FT</b>: ngày lễ là ngày nghỉ có lương, không đi làm vẫn tính công; đi làm thì thêm hệ số × lương ngày. BLLĐ 2019 Điều 98: ngày lễ, Tết ít nhất 300%.'
@@ -9609,7 +9630,8 @@ function renderHol(){
   return h+'</details>';
 }
 $app.addEventListener('click',function(e){
-  var b=e.target.closest('[data-act]');if(!b||view.mod!=='cost')return;var a=b.dataset.act;
+  /* 26/12: bảng ngày lễ nay nằm ở Lương → Cài đặt lương (paycfg); trước chỉ nghe ở trang cost nên quản lý chuỗi bấm Sửa ngày lễ không chạy */
+  var b=e.target.closest('[data-act]');if(!b||(view.mod!=='cost'&&view.mod!=='paycfg'))return;var a=b.dataset.act;
   if(a==='holedit'&&costAdmin()){HOL.edit=clone(holList());render();}
   else if(a==='holcancel'){HOL.edit=null;render();}
   else if(a==='holadd'&&HOL.edit){var y=HOL.y||String(new Date().getFullYear());HOL.edit.push({id:'h'+rid(),name:'',from:y+'-01-01',to:y+'-01-01',k:3,sites:[],note:''});render();}
@@ -9626,6 +9648,7 @@ function holField(t){var k=t.dataset&&t.dataset.hole;if(!k||!HOL.edit)return;var
   HOL.open=+p[0];if(f==='all'){if(t.checked)x.sites=[];return 1;}
   if(f.indexOf('site:')===0){var u=f.slice(5);x.sites=(x.sites||[]).filter(function(v){return v!==u;});if(t.checked)x.sites.push(u);return 1;}
   if(f==='from'&&(!x.to||x.to<t.value))x.to=t.value;
+  if(f==='from'&&/^\d{4}-/.test(t.value))HOL.y=t.value.slice(0,4); /* đổi ngày sang năm khác: chuyển bảng sang năm đó, dòng không biến mất */
   x[f]=f==='k'?+t.value:t.value;return f==='from'?1:0;}
 $app.addEventListener('input',function(e){if(e.target.type!=='checkbox')holField(e.target);});
 $app.addEventListener('change',function(e){var t=e.target;if(t.dataset&&t.dataset.holy!=null&&(view.mod==='cost'||view.mod==='paycfg')){HOL.y=t.value;render();return;}if(holField(t)===1)render();});
@@ -14125,6 +14148,206 @@ $app.addEventListener('change',function(e){var t=e.target,ds=t.dataset||{};
   if(ds.miposall){var g=M.groups[M.g],P=g&&miPlan(g);if(P)P.items.forEach(function(it){if(it.kind==='new')M.pos[it.key]=t.value;});render();return;}
   if(ds.misite!=null){var y=M.groups[+ds.misite];if(y){y.uid=t.value;render();}return;}
 });
+
+/* ================= GIỜ ĐÓNG CỬA THEO NGÀY (26/12/2026, anh Duy) =================
+   Ngày lễ rơi vào ngày thường cần mở muộn hơn (vd thứ Sáu 01/01/2027 mở đến 22h30 thay vì 22h): đổi cả ngày bằng một thao tác,
+   không sửa tay từng người.
+   - Site có ca thay thế cùng giờ bắt đầu, khác giờ kết thúc, ở cuối ngày (s64: 17h30-22h và 17h30-22h30).
+     Ca "thường" của ngày = ca duy nhất trong nhóm có định biên gốc ngày đó (thứ Sáu: 17h30-22h).
+   - Lưu ở S.dayEv[ngày].alt = {ca thường: ca thay}. needF: ca thường về 0, định biên của nó cộng sang ca thay,
+     nên Tự xếp, ô thiếu / dư, KPI đều tính theo giờ mới.
+   - Ô lịch đã xếp: mọi người đang làm ca thường chuyển sang ca thay, giữ người và vị trí (8h-22h → 8h-22h30, 12h30-22h → 12h30-22h30).
+     Về giờ thường thì chuyển ngược lại. Giờ công, file MISA theo ca mới.
+   - Lối vào: ⋯ ở đầu cột ngày → Giờ đóng cửa, ngày đặc biệt (một lệnh, mở hộp Ngày đặc biệt), hoặc bấm nhãn ngày đặc biệt ở đầu cột.
+   - Hoàn tác (↶, Ctrl+Z) lùi cả lịch và định biên ngày đó (bản chụp hoàn tác có thêm S.dayEv). Tuần đang khoá thì phải mở khoá trước. */
+
+/* tổng định biên gốc (chưa cộng thêm, chưa đổi giờ) của 1 ca trong ngày dk */
+function gdBase(dk,id,lv){var ev=dayEvOf(dk);lv=lv||(ev&&ev.lv)||lvOfMonth(dk.slice(0,7));var x=demTab(lv)[dow(dk)],n=0;
+  if(x&&x[id])Object.keys(x[id]).forEach(function(p){n+=+x[id][p]||0;});return n;}
+/* ca thường cuối ngày dk = ca có định biên gốc ngày đó, kết thúc muộn nhất (không tính ca riêng ngày đặc biệt) */
+function gdNormOf(dk,lv){var best=null;atomShifts().forEach(function(sh){if(sh.dv)return;var t=shiftSpan(sh);if(!t||gdBase(dk,sh.id,lv)<=0)return;
+  if(!best||t[1]>best.t[1]||(t[1]===best.t[1]&&t[0]>best.t[0]))best={id:sh.id,t:t};});return best;}
+/* lựa chọn giờ đóng cửa ngày dk: {norm: ca thường, g: [các ca cùng giờ bắt đầu, xếp theo giờ kết thúc]} (26/12: giờ bất kỳ, không chỉ 22h30) */
+function gdOpts(dk,lv){var n=gdNormOf(dk,lv);if(!n)return [];
+  var g=atomShifts().map(function(sh){return {id:sh.id,t:shiftSpan(sh),dv:!!sh.dv};}).filter(function(x){return x.t&&x.t[0]===n.t[0];}).sort(function(a,b){return a.t[1]-b.t[1];});
+  return [{norm:n.id,g:g}];}
+function gdEnd(id){var t=shiftSpan(shift(id));return t?minH(t[1]):'';}
+function gdOpenTxt(norm,to){return (shiftSpan(shift(to))[1]>shiftSpan(shift(norm))[1]?'mở đến ':'đóng sớm lúc ')+gdEnd(to);}
+function gdCur(dk,norm){var ev=dayEvOf(dk);return (ev&&ev.alt&&ev.alt[norm])||norm;}
+function gdWk(dk){var d=dow(dk);return {k:addDays(dk,-d),d:d};}
+function gdLocked(dk){var w=gdWk(dk).k;return !!lockWhy('week',w)&&!lockOpenUntil('week',w);}
+/* số người đang có ca id trong ngày dk */
+function gdCount(dk,id){var w=gdWk(dk),n=0;S.staff.forEach(function(st){var c=getCell(w.k,st.id,w.d);if(c&&c.s&&c.s!=='O'&&shiftsOf(c.s).indexOf(id)>=0)n++;});return n;}
+/* chuyển mọi ô ngày dk đang có ca from sang ca to (giữ người, vị trí, các ca khác trong ngày) */
+function gdMoveCells(dk,from,to){
+  if(from===to)return 0;var w=gdWk(dk),n=0;
+  S.staff.forEach(function(st){var c=getCell(w.k,st.id,w.d);if(!c||!c.s||c.s==='O')return;var ids=shiftsOf(c.s),i=ids.indexOf(from);if(i<0)return;
+    var nc=clone(c),L=ids.slice();L.splice(i,1);if(L.indexOf(to)<0)L.push(to);
+    if(nc.ps&&nc.ps[from]!=null){if(nc.ps[to]==null)nc.ps[to]=nc.ps[from];delete nc.ps[from];}
+    nc.s=comboOf(L);setCell(w.k,st.id,w.d,nc);n++;});
+  return n;
+}
+/* số người thêm / bớt đã ghi cho ca from dồn sang ca to (để bảng trong hộp Ngày đặc biệt khớp) */
+function gdMoveAdd(add,from,to){if(!add||!add[from]||from===to)return;var A=add[from],B=add[to]||(add[to]={});
+  Object.keys(A).forEach(function(p){var v=(+B[p]||0)+(+A[p]||0);if(v)B[p]=v;else delete B[p];});delete add[from];if(!Object.keys(B).length)delete add[to];}
+/* ngày lễ cố định theo dương lịch (Điều 112 BLLĐ 2019): gợi ý tên khi danh sách ngày lễ của công ty chưa có năm đó */
+var GD_FIX={'01-01':'Tết Dương lịch','04-30':'Ngày Giải phóng miền Nam','05-01':'Quốc tế Lao động','09-02':'Quốc khánh'};
+function gdEmpty(ev){return !ev||(!ev.alt&&!ev.lv&&!devAddSum(ev)&&!ev.name&&!ev.note);}
+
+/* định biên: ca thường về 0, cộng sang ca thay */
+var _gdNeed0=needF;
+needF=function(d,sh,p){
+  var n=_gdNeed0(d,sh,p);if(DEM_LV||!S||!S.dayEv)return n;
+  var k=NEEDK||view.week,key=k+d,dk=YMC[key]||(YMC[key]=addDays(k,d)),ev=S.dayEv[dk],a=ev&&ev.alt;if(!a)return n;
+  if(a[sh])return 0;for(var f in a)if(a[f]===sh)n+=_gdNeed0(d,f,p);return n;
+};
+
+/* ⋯ đầu cột ngày: một lệnh duy nhất mở hộp Ngày đặc biệt (chọn giờ đóng cửa ở đó). 26/12 anh Duy: "làm gọn thôi",
+   bỏ các lệnh lẻ Mở đến 22h30 / Về giờ thường / Đổi giờ khác / + Ngày đặc biệt. */
+var _gdMenu0=dayClearBtn;
+dayClearBtn=function(k,d){
+  var h=_gdMenu0(k,d);if(!S||!canEdit())return h;
+  var dk=addDays(k,d);try{holLoad();}catch(e){}
+  h=h.replace(/<button class="dm-i" role="menuitem" data-act="dayev"[^>]*>[^<]*<\/button>/g,'');
+  var it='<button class="dm-i" role="menuitem" data-act="dayev" data-v="'+dk+'">'+(gdOpts(dk).length?'Giờ đóng cửa, ngày đặc biệt':dayEvOf(dk)||holName(dk)?'Sửa ngày đặc biệt':'+ Ngày đặc biệt')+'</button>';
+  var tag='<span class="dm-p" role="menu" hidden>';
+  if(h.indexOf(tag)>=0)return h.replace(tag,tag+it);
+  return h+'<span class="dmenu"><button class="dm-b" type="button" data-act="dmenu" data-v="'+d+'" aria-haspopup="true" aria-expanded="false" aria-label="Thao tác ngày '+DAY_FULL[d]+'" title="Giờ đóng cửa, ngày đặc biệt">⋯</button>'+tag+it+'</span></span>';
+};
+
+/* ca riêng cho ngày đặc biệt (sh.dv): không tính vào "Cả ngày", không hiện trong danh sách đăng ký ca */
+function gdNoDv(f){if(!S||!S.shifts||!S.shifts.some(function(x){return x.dv;}))return f();var all=S.shifts;S.shifts=all.filter(function(x){return !x.dv;});try{return f();}finally{S.shifts=all;}}
+var _gdFull0=fullIds,_gdRegOpt0=regOptions;
+fullIds=function(){return gdNoDv(_gdFull0);};
+regOptions=function(){return gdNoDv(_gdRegOpt0);};
+function gdParseHM(v){var m=String(v||'').trim().match(/^(\d{1,2})(?:\s*[:hH.]\s*(\d{0,2}))?$/);if(!m)return null;var h=+m[1],mi=+(m[2]||0);if(h>24||mi>59)return null;return h*60+mi;}
+/* tạo (hoặc dùng lại) ca cùng giờ bắt đầu với ca thường, kết thúc lúc end (phút) */
+function gdMakeShift(norm,end,code,hours){
+  var b=shift(norm),t=shiftSpan(b);if(end<=t[0])end+=1440;
+  var ex=atomShifts().filter(function(x){var q=shiftSpan(x);return q&&q[0]===t[0]&&q[1]===end;})[0];if(ex)return {id:ex.id};
+  if(end-t[0]<60)return {err:'Giờ đóng cửa phải sau giờ bắt đầu ca '+b.name+' ít nhất 1 tiếng.'};
+  code=String(code||'').trim();if(!code)return {err:'Nhập mã ca MISA cho ca mới.'};
+  if(S.shifts.some(function(x){return norm_(x.misa)===norm_(code);}))return {err:'Mã ca '+code+' đã có ở site. Đổi mã khác.'};
+  hours=+String(hours||'').replace(',','.');if(!(hours>0&&hours<=24))return {err:'Giờ công ca mới chưa đúng.'};
+  if(S.shifts.length>=MAX_SHIFTS)return {err:'Site đã đủ '+MAX_SHIFTS+' ca, không thêm được.'};
+  var nid='K1',ni=1;while(shift(nid)||nid==='F'){ni++;nid='K'+ni;}
+  S.shifts.push({id:nid,name:code,time:minHM(t[0])+'–'+minHM(end),hours:Math.round(hours*100)/100,misa:code,dv:1});COMPC=null;FULLC=null;
+  return {id:nid,created:1};
+}
+function norm_(x){return typeof norm==='function'?norm(x):String(x||'').trim().toLowerCase();}
+
+/* nhãn ngày đặc biệt: ghi giờ đóng cửa */
+var _gdShort0=dayEvShort,_gdTip0=dayEvTip;
+dayEvShort=function(dk){var s=_gdShort0(dk),ev=dayEvOf(dk),a=ev&&ev.alt;if(!a)return s;var k0=Object.keys(a)[0],t=gdOpenTxt(k0,a[k0]);
+  if(!ev.name&&!ev.lv&&!devAddSum(ev))return t.charAt(0).toUpperCase()+t.slice(1);return s+' · '+t;};
+dayEvTip=function(dk){var s=_gdTip0(dk),ev=dayEvOf(dk),a=ev&&ev.alt;if(!a)return s;
+  return Object.keys(a).map(function(n){var t=gdOpenTxt(n,a[n]);return t.charAt(0).toUpperCase()+t.slice(1)+': ca '+(shift(n)||{}).name+' chuyển sang '+(shift(a[n])||{}).name;}).join(' · ')+(s?' · '+s:'');};
+
+/* Theo ca: đầu cột ngày hiện nhãn ngày đặc biệt / giờ đóng cửa như các cách xem khác */
+var _gdBoard0=renderShiftBoard;
+renderShiftBoard=function(k,cov,st){var h=_gdBoard0(k,cov,st);
+  for(var d=0;d<7;d++){var b=dayEvBtn(k,d);if(!b)continue;var a='<span>'+dm(addDays(k,d))+'</span></div>';if(h.indexOf(a)>=0)h=h.replace(a,a+b);}
+  return h;};
+
+/* hoàn tác: chụp cả S.dayEv để lùi được đổi giờ đóng cửa (lịch + định biên cùng lúc) */
+var _gdSnap0=undoSnap;
+undoSnap=function(){var o=_gdSnap0();if(S)o['e|dayEv']=JSON.stringify(S.dayEv||null);return o;};
+undoDo=function(){
+  if(!S||!canEdit()||view.mod!=='xc'&&!(ROLE==='mgr'&&SITE))return;
+  if(tabLocked()){toast('Đang khoá. Bấm Mở khoá ở đầu trang rồi mới hoàn tác được.');return;}
+  var e=UNDO.st.pop();if(!e){toast('Không còn thao tác nào để hoàn tác.');render();return;}
+  Object.keys(e.d).forEach(function(x){var i=x.indexOf('|'),kind=x.slice(0,i),k=x.slice(i+1),v=e.d[x];
+    if(kind==='e'){var o=v==null?null:JSON.parse(v);if(o)S.dayEv=o;else delete S.dayEv;YMC={};return;}
+    var T=kind==='w'?S.weeks:S.reg;if(v==null)delete T[k];else T[k]=JSON.parse(v);});
+  UNDO.cur=undoSnap();LIDX=null;
+  closePop();closeSlotPop();view.confirm=null;
+  if(e.wk)view.week=e.wk;if(e.tab)view.tab=e.tab;
+  markDirty();render();
+  toast('Đã hoàn tác thao tác vừa rồi.'+(UNDO.st.length?' Bấm Hoàn tác (hoặc Ctrl+Z) để lùi tiếp, còn '+UNDO.st.length+' bước.':''),5000);
+};
+
+/* ---------- hộp Ngày đặc biệt: mục Giờ đóng cửa ---------- */
+var _gdBase0=devBase;
+devBase=function(dk,lv,sh,p){var b=_gdBase0(dk,lv,sh,p);if(!DEV||DEV.dk!==dk||!DEV.f.alt)return b;var a=DEV.f.alt;
+  if(a[sh])return 0;for(var f in a)if(a[f]===sh)b+=_gdBase0(dk,lv,f,p);return b;};
+var _gdOpen0=openDayEv;
+openDayEv=function(dk){_gdOpen0(dk);if(DEV&&DEV.isNew&&!holName(dk)&&GD_FIX[String(dk).slice(5)]){DEV.f.kind='hol';DEV.f.name=GD_FIX[String(dk).slice(5)];renderDayEv();}};
+var _gdRender0=renderDayEv;
+renderDayEv=function(){
+  _gdRender0();if(!DEV||!S)return;var m=document.getElementById('devmodal');if(!m)return;
+  /* chữ hướng dẫn dài → ⓘ (như các màn khác) */
+  if(typeof tipBtn==='function'){
+    var sub=m.querySelector('.pop-h > div > span'),h3=m.querySelector('#devh');if(sub&&h3){h3.appendChild(tipBtn(sub.textContent));sub.remove();}
+    var th=m.querySelector('.devt-h > .sm.muted'),tb=m.querySelector('.devt-h > b');if(th&&tb){tb.appendChild(tipBtn(th.textContent));th.remove();}
+    var act=m.querySelector('.devact'),last=act&&act.nextElementSibling;if(last&&last.matches('p.sm.muted')){act.appendChild(tipBtn(last.textContent));last.remove();}
+  }
+  var dk=DEV.dk,f=DEV.f,O=gdOpts(dk,f.lv);if(!O.length)return;
+  var ed=canEdit(),lk=gdLocked(dk),h='<div class="gd-sec"><span class="gd-l">Giờ đóng cửa</span>';
+  O.forEach(function(o){var cur=(f.alt&&f.alt[o.norm])||o.norm,saved=gdCur(dk,o.norm);
+    var dis=ed&&!lk?'':' disabled';
+    h+='<div class="seg" role="group" aria-label="Giờ đóng cửa">'+o.g.map(function(x){return '<button type="button" class="opt'+(x.id===cur&&!DEV.gdo?' on':'')+'" data-dv="gd" data-v="'+o.norm+'|'+x.id+'" aria-pressed="'+(x.id===cur)+'"'+dis+'>'+minH(x.t[1])+(x.id===o.norm?' <small>thường</small>':'')+'</button>';}).join('')
+      +'<button type="button" class="opt'+(DEV.gdo?' on':'')+'" data-dv="gdo" data-v="'+o.norm+'"'+dis+'>Giờ khác…</button></div>';
+    if(DEV.gdo){var nt=shiftSpan(shift(o.norm)),gf=DEV.gdf||{},e0=gf.end!=null?gf.end:'',em=gdParseHM(e0),ce=em==null?'':minH(nt[0])+'-'+minH(em),hh=em==null?'':Math.round(((+shift(o.norm).hours||0)+((em<=nt[0]?em+1440:em)-nt[1])/60)*100)/100;
+      h+='<div class="gd-f"><label>Đóng lúc<input class="in" data-gdf="end" inputmode="numeric" placeholder="vd 23h, 21h30" value="'+esc(e0)+'" maxlength="5"></label>'
+        +'<label>Mã ca MISA<input class="in mono" data-gdf="code" value="'+esc(gf.code!=null?gf.code:ce)+'" placeholder="'+esc(ce||'vd 17h30-23h')+'" maxlength="30"></label>'
+        +'<label>Giờ công<input class="in num" data-gdf="hours" inputmode="decimal" value="'+esc(gf.hours!=null?gf.hours:(hh===''?'':fmtH(hh)))+'" maxlength="5"></label>'
+        +'<button type="button" class="btn sm primary" data-dv="gdok" data-v="'+o.norm+'">Dùng giờ này</button>'
+        +'<button type="button" class="ib" data-tip="Giờ chưa có ca thì web tạo ca mới chỉ dùng cho ngày đặc biệt (không tính vào Cả ngày, không hiện ở đăng ký ca). Mã ca phải trùng mã ca trên MISA để file chấm công nhập được; chưa có thì tạo trên MISA trước." aria-label="Giải thích ca mới">i</button>'
+        +(DEV.gdErr?'<span class="gd-n warn">'+esc(DEV.gdErr)+'</span>':'')+'</div>';}
+    else if(cur!==saved){var n=gdCount(dk,saved);h+='<span class="gd-n">'+(n?n+' người làm đến '+gdEnd(saved)+' sẽ chuyển sang '+gdEnd(cur):'Chưa ai xếp ca đến '+gdEnd(saved))+'</span>';}
+  });
+  if(lk)h+='<span class="gd-n warn">Lịch tuần đang khoá: mở khoá ở đầu trang để đổi giờ.</span>';
+  h+='<button type="button" class="ib" data-tip="Đổi giờ đóng cửa riêng ngày này. Lưu xong, người đang xếp ca đến giờ cũ tự chuyển sang ca đến giờ mới (giữ người, vị trí), định biên ca tối chuyển theo, giờ công tính theo ca mới. Bấm Hoàn tác nếu lỡ tay." aria-label="Giải thích giờ đóng cửa">i</button></div>';
+  var at=m.querySelector('.devf');if(at)at.insertAdjacentHTML('beforebegin',h);
+  var fe=m.querySelector('[data-gdf="end"]');if(fe&&!fe.dataset.w){fe.dataset.w=1;fe.addEventListener('input',function(){var gf=DEV.gdf=DEV.gdf||{},c=m.querySelector('[data-gdf="code"]'),hr=m.querySelector('[data-gdf="hours"]');gf.end=fe.value;
+      if(c&&!c.dataset.typed||hr&&!hr.dataset.typed){var nm=(m.querySelector('[data-dv="gdok"]')||{}).dataset,n=nm&&shift(nm.v),t=n&&shiftSpan(n),em=gdParseHM(fe.value);
+        if(t&&em!=null){var e2=em<=t[0]?em+1440:em;if(c&&!c.dataset.typed){c.value=minH(t[0])+'-'+minH(e2);gf.code=null;}if(hr&&!hr.dataset.typed){hr.value=fmtH(Math.round(((+n.hours||0)+(e2-t[1])/60)*100)/100);gf.hours=null;}}}});
+    [].forEach.call(m.querySelectorAll('[data-gdf="code"],[data-gdf="hours"]'),function(el){el.addEventListener('input',function(){el.dataset.typed=1;(DEV.gdf=DEV.gdf||{})[el.dataset.gdf]=el.value;});});
+    fe.addEventListener('keydown',function(ev){if(ev.key==='Enter'){ev.preventDefault();var ok=m.querySelector('[data-dv="gdok"]');if(ok)ok.click();}});}
+  /* dòng ca đã chuyển trong bảng thêm người: làm mờ, không nhập */
+  if(f.alt)Object.keys(f.alt).forEach(function(nm){[].forEach.call(m.querySelectorAll('[data-dva^="'+nm+'|"]'),function(el){el.disabled=true;var tr=el.closest('tr');if(tr&&!tr.classList.contains('gd-off')){tr.classList.add('gd-off');var th=tr.querySelector('th');if(th)th.insertAdjacentHTML('beforeend','<small class="gd-mv">→ '+esc((shift(f.alt[nm])||{}).name||'')+'</small>');}});});
+};
+function gdSave(){
+  devRead();var f=DEV.f,dk=DEV.dk,n=devAddSum(f),old=dayEvOf(dk),oa=(old&&old.alt)||{},na=f.alt||{};
+  var keys=Object.keys(oa).concat(Object.keys(na)).filter(function(x,i,L){return L.indexOf(x)===i;}),chg=keys.filter(function(nm){return (oa[nm]||nm)!==(na[nm]||nm);});
+  if(!f.lv&&!n&&!f.name&&!f.note&&!Object.keys(na).length&&!chg.length){toast('Chưa có gì để lưu: chọn mức định biên, giờ đóng cửa, ghi số người thêm hoặc nội dung.');return;}
+  if(chg.length&&gdLocked(dk)){toast('Lịch tuần này đang khoá. Bấm Mở khoá ở đầu trang rồi lưu lại.',6000);return;}
+  var o={kind:f.kind,name:f.name,lv:f.lv||'',add:f.add,note:f.note,by:meName(),at:new Date().toISOString()};
+  if(Object.keys(na).length)o.alt=clone(na);if(!o.lv)delete o.lv;if(!o.add||!Object.keys(o.add).length)delete o.add;
+  var mv=0,msg='';chg.forEach(function(nm){var fr=oa[nm]||nm,to=na[nm]||nm;mv+=gdMoveCells(dk,fr,to);msg=to===nm?'về giờ thường, đóng '+gdEnd(nm):gdOpenTxt(nm,to);});
+  DEV.saved=1;S.dayEv=S.dayEv||{};if(gdEmpty(o)){delete S.dayEv[dk];if(!Object.keys(S.dayEv).length)delete S.dayEv;}else S.dayEv[dk]=o;
+  closeDayEv();YMC={};markDirty();render();
+  var t='Đã lưu '+devKindName(o.kind).toLowerCase()+' '+dm(dk)+(msg?': '+msg+(mv?', '+mv+' người đã xếp chuyển theo':''):'')+(n?(msg?'; ':': ')+(n>0?'thêm ':'bớt ')+Math.abs(n)+' lượt người':'')+'.';
+  if(chg.length&&typeof toastUndo==='function')toastUndo(t,undoDo);else toast(t+(n?' Bấm Tự xếp → Chỉ xếp chỗ trống để xếp thêm người.':''),8000);
+}
+var _gdClick0=devClick;
+devClick=function(e){
+  var b=e.target.closest('[data-dv]');
+  if(b&&DEV&&S){var a=b.dataset.dv;
+    if(a==='gdo'){if(!canEdit()||gdLocked(DEV.dk))return;devRead();DEV.gdo=!DEV.gdo;DEV.gdErr='';renderDayEv();var t=document.querySelector('#devmodal [data-gdf="end"]');if(t)t.focus();return;}
+    if(a==='gdok'){if(!canEdit()||gdLocked(DEV.dk))return;devRead();var m2=document.getElementById('devmodal'),gv=function(n){var el=m2&&m2.querySelector('[data-gdf="'+n+'"]');return el?el.value:'';};
+      var em=gdParseHM(gv('end'));if(em==null){DEV.gdErr='Nhập giờ đóng cửa, vd 23h hoặc 21h30.';renderDayEv();return;}
+      var r=gdMakeShift(b.dataset.v,em,gv('code'),gv('hours'));if(r.err){DEV.gdErr=r.err;DEV.gdf={end:gv('end'),code:gv('code'),hours:gv('hours')};renderDayEv();return;}
+      if(r.created)(DEV.created=DEV.created||[]).push(r.id);
+      var nm0=b.dataset.v,f0=DEV.f,cur0=(f0.alt&&f0.alt[nm0])||nm0;DEV.gdo=0;DEV.gdErr='';DEV.gdf=null;
+      if(cur0!==r.id){gdMoveAdd(f0.add,cur0,r.id);f0.alt=f0.alt||{};if(r.id===nm0)delete f0.alt[nm0];else f0.alt[nm0]=r.id;if(!Object.keys(f0.alt).length)delete f0.alt;}
+      renderDayEv();return;}
+    if(a==='gd'){if(!canEdit()||gdLocked(DEV.dk))return;devRead();DEV.gdo=0;DEV.gdErr='';var p=String(b.dataset.v).split('|'),nm=p[0],to=p[1],f=DEV.f,cur=(f.alt&&f.alt[nm])||nm;if(cur===to)return;
+      gdMoveAdd(f.add,cur,to);f.alt=f.alt||{};if(to===nm)delete f.alt[nm];else f.alt[nm]=to;if(!Object.keys(f.alt).length)delete f.alt;renderDayEv();return;}
+    if(a==='save'&&canEdit()){gdSave();return;}
+    if(a==='del'&&DEV.cf&&canEdit()){var ev=dayEvOf(DEV.dk);
+      if(ev&&ev.alt){if(gdLocked(DEV.dk)){toast('Lịch tuần này đang khoá. Bấm Mở khoá ở đầu trang rồi bỏ ngày đặc biệt.',6000);return;}
+        Object.keys(ev.alt).forEach(function(nm){gdMoveCells(DEV.dk,ev.alt[nm],nm);});}}
+  }
+  return _gdClick0(e);
+};
+
+/* đóng hộp không lưu: bỏ ca mới vừa tạo trong hộp (chưa ai dùng) */
+var _gdClose0=closeDayEv;
+closeDayEv=function(){
+  if(DEV&&DEV.created&&!DEV.saved&&S){var L=DEV.created;S.shifts=S.shifts.filter(function(x){return L.indexOf(x.id)<0||!x.dv;});COMPC=null;FULLC=null;}
+  return _gdClose0();
+};
 
 /* ---------- vẽ trang ---------- */
 var RO_OK={pftab:1,hngo:1,hrchip:1,hcmore:1,ovdir:1,rqopen:1,gonly:1,wview:1,stedit:1,stdone:1,stall:1,paylive:1,paylockxlsx:1,paylock:1,payunlock:1,dcopen:1,xctab:1,grp:1,mod:1,hrprof:1,unlock:1,relock:1,lockweek:1,unlockweek:1,staffsched:1,misaweek:1,misaxlsx:1,tab:1,prev:1,next:1,today:1,payweek:1,paymonth:1,kpweek:1,kpmonth:1,kpxlsx:1,payxlsx:1,paycopy:1,payft:1,paydetail:1,kpcopy:1,swf:1,mgrback:1,whylocal:1,exportsetup:1,regfile:1,retrysave:1,demlv:1,demgo:1,demy:1,pname:1,dkopen:1};
