@@ -2494,7 +2494,7 @@ body{margin:0}
 @media (max-width:600px){.ab-in{padding:6px 16px}.ab-brand small,.ab-chip span{display:none}.ab-chip{padding:3px}.ab-chip svg{display:none}}
 </style>
 <div id="xc-login" class="xc-login" hidden></div>
-<script id="xc-shim">window.XC_BUILD='2026-12-26 16:26';
+<script id="xc-shim">window.XC_BUILD='2026-12-26 16:53';
 (function(){
 'use strict';
 var TOKEN_KEY='xc_token';
@@ -2591,8 +2591,8 @@ function renderBar(){
   $bar.innerHTML='<div class="ab-in"><div class="ab-brand"><span class="ab-logo" aria-hidden="true">NS</span><span><b>Nhân sự Miền Nam</b><small>HTD Group · Vận hành Miền Nam</small></span></div>'
     +'<div class="ab-user"><button type="button" class="ab-chip" id="xc-umenu" aria-haspopup="menu" aria-expanded="false"><i aria-hidden="true">'+esc(ini)+'</i><span><b>'+esc(nm)+'</b><small>'+rl+'</small></span>'+ic('<path d="m6 9 6 6 6-6"/>')+'</button>'
     +'<div class="ab-menu" id="xc-umenu-list" role="menu" hidden><div class="ab-who"><b>'+esc(nm)+'</b>'+rl+(ME.user&&ME.user!==nm?' · '+esc(ME.user):'')+'</div>'
-    +(ME.role==='admin'?'<button type="button" role="menuitem" id="xc-acc">'+ic('<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/>')+'Tài khoản &amp; phân quyền</button><button type="button" role="menuitem" id="xc-audit">'+ic('<path d="M3 3v18h18"/><path d="M7 14l4-4 4 4 5-6"/>')+'Nhật ký &amp; sao lưu</button>':'')
-    +(ME.sheetUrl?'<a role="menuitem" href="'+esc(ME.sheetUrl)+'" target="_blank" rel="noopener">'+ic('<path d="M14 3h7v7"/><path d="M10 14 21 3"/><path d="M21 14v5a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5"/>')+'Mở Google Sheet tài khoản</a>':'')
+    /* 26/12/2026 (anh Duy: "cài đặt phân quyền ở 2 nơi"): Tài khoản & phân quyền, Nhật ký & sao lưu chỉ mở ở Cài đặt (window.XC_ADM);
+       Google Sheet tài khoản chuyển vào trang Tài khoản & phân quyền. Menu tên tài khoản chỉ còn Đổi mật khẩu + Đăng xuất. */
     +'<button type="button" role="menuitem" id="xc-chg">'+ic('<rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>')+'Đổi mật khẩu</button>'
     +'<button type="button" role="menuitem" class="ab-out" id="xc-out">'+ic('<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="m16 17 5-5-5-5"/><path d="M21 12H9"/>')+'Đăng xuất</button></div></div></div>';
   var um=document.getElementById('xc-umenu'),ul=document.getElementById('xc-umenu-list');
@@ -2602,8 +2602,7 @@ function renderBar(){
   if(!window.__umDoc){window.__umDoc=1;document.addEventListener('click',function(e){var l=document.getElementById('xc-umenu-list');if(l&&!l.hidden&&!e.target.closest('.ab-user')){l.hidden=true;var b=document.getElementById('xc-umenu');if(b)b.setAttribute('aria-expanded','false');}});
     document.addEventListener('keydown',function(e){if(e.key!=='Escape')return;var l=document.getElementById('xc-umenu-list');if(l&&!l.hidden){l.hidden=true;var b=document.getElementById('xc-umenu');if(b){b.setAttribute('aria-expanded','false');b.focus();}}});}
   document.getElementById('xc-chg').onclick=function(){showChange(false);};
-  var acc=document.getElementById('xc-acc');if(acc)acc.onclick=showAccounts;
-  var aud=document.getElementById('xc-audit');if(aud)aud.onclick=showAudit;
+  window.XC_ADM=ME.role==='admin'?{acc:showAccounts,audit:showAudit}:null;
   document.getElementById('xc-out').onclick=function(){call('logout').catch(function(){}).then(function(){lsSet(null);goHome('');});};
 }
 /* tài khoản & phân quyền ngay trên web (25/10): thêm, sửa vai trò / site / họ tên, khoá, đặt lại mật khẩu — chỉ quản lý chuỗi */
@@ -2702,7 +2701,7 @@ function showAccounts(){
   $login.hidden=false;
   /* 19/12/2026: làm lại trang Tài khoản: bảng rộng mỗi người 1 dòng, lọc theo vai trò / site / cần chú ý, Đặt lại mật khẩu vào menu ⋯. Dữ liệu và quyền giữ nguyên. */
   $login.innerHTML='<div class="xc-card wide xl" id="xc-accbox"><div class="xc-acch"><div><h1>Tài khoản &amp; phân quyền</h1><p>Thêm tài khoản, đổi vai trò, khoá hoặc đặt lại mật khẩu. Tài khoản mới đăng nhập bằng mật khẩu <b>Htd@123</b> và phải đặt mật khẩu mới ở lần đầu.</p></div>'
-    +'<div class="xc-accact"><button type="button" class="xc-sec xc-pbtn" id="xc-accperm">Phân quyền theo vai trò</button><button type="button" class="xc-go" id="xc-accnew">+ Thêm tài khoản</button><button type="button" class="xc-x" id="xc-accx" aria-label="Đóng" title="Đóng">×</button></div></div>'
+    +'<div class="xc-accact">'+(ME.sheetUrl?'<a class="xc-sec xc-pbtn" href="'+esc(ME.sheetUrl)+'" target="_blank" rel="noopener">Google Sheet</a>':'')+'<button type="button" class="xc-sec xc-pbtn" id="xc-accperm">Phân quyền theo vai trò</button><button type="button" class="xc-go" id="xc-accnew">+ Thêm tài khoản</button><button type="button" class="xc-x" id="xc-accx" aria-label="Đóng" title="Đóng">×</button></div></div>'
     +'<details class="xc-rolesd"><summary>Mỗi vai trò làm được gì?</summary><div class="xc-roles">'+Object.keys(ROLE_INFO).map(function(k){return '<span><b>'+ROLE_INFO[k][0]+'</b>'+ROLE_INFO[k][1]+'</span>';}).join('')+'</div></details>'
     +'<div id="xc-accform"></div>'
     +'<div class="xc-accbar"><input id="xc-accq" type="search" placeholder="Tìm theo tên, số điện thoại, site" aria-label="Tìm tài khoản"><select id="xc-accsite" aria-label="Lọc theo site"><option value="">Tất cả site</option></select></div>'
@@ -4233,12 +4232,12 @@ function stCompactRow(s,g,gi,dups){
     +'<td class="sm">'+s.max+(s.role==='FT'?' ngày':' ca')+'/tuần'+(fx?'<div class="muted">'+(s.role==='FT'?'cố định: ':'ưu tiên: ')+esc(fx)+'</div>':'')+(s.hp?'<div class="muted">nhận ca: '+(s.hp==='cao'?'cao':'thấp')+'</div>':'')+'</td>'
     +'<td class="sm">'+(s.off.length?s.off.map(function(d){return DAYS[d];}).join(', '):'<span class="muted">—</span>')+'</td>'
     +'<td class="mono sm">'+(pay?fmtVND(pay):'<span class="muted">—</span>')+'</td>'
-    +'<td class="stk-r"><div class="acts">'+(canEdit()?'<button class="btn sm" data-act="stedit" data-id="'+s.id+'">Sửa</button>':'')+'<button class="btn sm ghost" data-act="hrprof" data-id="'+esc((SITE?SITE.uid:'demo')+'|'+s.id)+'">Hồ sơ</button></div></td></tr>';
+    +'<td class="stk-r"><div class="acts">'+'<button class="btn sm ghost" data-act="hrprof" data-id="'+esc((SITE?SITE.uid:'demo')+'|'+s.id)+'">Hồ sơ</button></div></td></tr>';
 }
 function renderStaff(){
   var on=S.staff.filter(act),gone=S.staff.filter(function(s){return !act(s);});
   var codes={},dups={};on.forEach(function(s){var n=norm(s.code);if(!n)return;if(codes[n])dups[n]=1;codes[n]=1;});
-  var h=banners()+'<section class="panel"><div class="panel-h split"><div><h2>Nhân sự đang làm <span class="count">'+on.length+'</span></h2><p>'+(view.stAll?'Đang sửa tất cả: mọi dòng mở ô nhập.':'Mỗi người 1 dòng xem gọn. Bấm <b>Sửa</b> để mở đúng dòng đó; cần nhập nhiều người cùng lúc thì bấm <b>Sửa tất cả</b> hoặc dùng file thiết lập.')+'</p><details class="fold sm"><summary>Hướng dẫn</summary><p>Sửa trực tiếp ở đây, hoặc tải file thiết lập (đã có dữ liệu hiện tại), sửa rồi nhập lại. Vị trí đã đào tạo được đánh số theo thứ tự ưu tiên: tự xếp luôn lấp vị trí 1 trước, chỉ dùng vị trí 2, 3… khi vị trí trước đã đủ người. Bấm ↑ để đổi thứ tự, bấm tên vị trí để bỏ. PT được chia ca theo tỷ lệ đăng ký; chỉnh "Ưu tiên nhận ca" (Cao / Thấp) khi cần. FT lương cố định: "Ca/tuần" là định mức; PT lương theo giờ: "Ca/tuần" là số ca tối đa. <b>Nghỉ việc</b>: chọn ngày làm cuối, công cụ tự gỡ người đó khỏi lịch, đăng ký, tự xếp và đổi ca sau ngày đó, vẫn giữ lịch sử. <b>Xoá</b>: chỉ dùng khi thêm nhầm, xoá cả lịch sử.</p></details></div>'
+  var h=banners()+'<section class="panel"><div class="panel-h split"><div><h2>Nhân sự đang làm <span class="count">'+on.length+'</span></h2><p>'+(view.stAll?'Đang sửa tất cả: mọi dòng mở ô nhập.':'Sửa 1 người: bấm <b>Hồ sơ</b> → Vị trí &amp; ca. Nhiều người: <b>Sửa tất cả</b> hoặc file thiết lập.')+'</p><details class="fold sm"><summary>Hướng dẫn</summary><p>Sửa trực tiếp ở đây, hoặc tải file thiết lập (đã có dữ liệu hiện tại), sửa rồi nhập lại. Vị trí đã đào tạo được đánh số theo thứ tự ưu tiên: tự xếp luôn lấp vị trí 1 trước, chỉ dùng vị trí 2, 3… khi vị trí trước đã đủ người. Bấm ↑ để đổi thứ tự, bấm tên vị trí để bỏ. PT được chia ca theo tỷ lệ đăng ký; chỉnh "Ưu tiên nhận ca" (Cao / Thấp) khi cần. FT lương cố định: "Ca/tuần" là định mức; PT lương theo giờ: "Ca/tuần" là số ca tối đa. <b>Nghỉ việc</b>: chọn ngày làm cuối, công cụ tự gỡ người đó khỏi lịch, đăng ký, tự xếp và đổi ca sau ngày đó, vẫn giữ lịch sử. <b>Xoá</b>: chỉ dùng khi thêm nhầm, xoá cả lịch sử.</p></details></div>'
     +'<div class="row">'+(canEdit()?'<button class="btn'+(view.stAll?' primary':'')+'" data-act="stall">'+(view.stAll?'Xem gọn':'Sửa tất cả')+'</button>':'')+'<button class="btn" data-act="exportsetup">Tải file thiết lập</button><button class="btn primary" data-act="xlsimport">Nhập file thiết lập</button></div></div>';
   if(Object.keys(dups).length)h+='<p class="ierr">Có mã NV bị trùng (viền đỏ). Sửa lại để đăng ký, đơn nghỉ và nhập file khớp đúng người.</p>';
   var badc=on.filter(function(s){return String(s.code||'').trim()&&!misaCodeOk(s.code);});
@@ -4266,8 +4265,8 @@ function renderStaff(){
       +'<td class="stk-r"><div class="acts">'+(view.stEdit===s.id&&!view.stAll?'<button class="btn sm primary" data-act="stdone">Xong</button>':'')+'<button class="btn sm" data-act="hrprof" data-id="'+esc((SITE?SITE.uid:'demo')+'|'+s.id)+'">Hồ sơ</button>'+(s.quitDate?'<button class="btn sm" data-act="unquit" data-id="'+s.id+'">Huỷ nghỉ việc</button>':'<button class="btn sm ghost danger" data-act="quitask" data-id="'+s.id+'">Nghỉ việc</button>')+cbtn('delstaff:'+s.id,'Xoá','Xoá cả lịch sử?','sm ghost danger')+'</div></td></tr>';
   });
   });
-  if(!on.length)h+='<tr><td colspan="8" class="emptyrow">Chưa có nhân viên nào. Nhập file thiết lập hoặc bấm + Thêm nhân viên.</td></tr>';
-  h+='</tbody></table></div>'+(typeof canAddStaff==='function'&&canAddStaff()?'<div class="row"><button class="btn sm" data-act="nvadd">+ Thêm nhân viên</button></div>':'')+'</section>';
+  if(!on.length)h+='<tr><td colspan="8" class="emptyrow">Chưa có nhân viên nào. Thêm ở Hồ sơ nhân viên hoặc nhập file thiết lập.</td></tr>';
+  h+='</tbody></table></div></section>';
   if(gone.length)h+='<section class="panel"><div class="panel-h"><h2>Đã nghỉ việc <span class="count">'+gone.length+'</span></h2><p>Không còn xuất hiện trên lịch, đăng ký, tự xếp và đổi ca sau ngày làm cuối. Lịch sử ca và giờ công trước đó vẫn được giữ cho bảng công và KPI.</p></div><div>'
     +gone.map(function(s){return '<div class="hrow"><span class="grow"><b>'+esc(s.name)+'</b> <span class="code">'+esc(s.code||'')+'</span> · '+esc(s.role)+' · làm đến hết '+dm(s.quitDate)+'/'+s.quitDate.slice(0,4)+'</span><button class="btn sm" data-act="restore" data-id="'+s.id+'">Khôi phục</button>'+cbtn('delstaff:'+s.id,'Xoá hẳn','Xoá cả lịch sử?','sm ghost danger')+'</div>';}).join('')+'</div></section>';
   return h;
@@ -13449,13 +13448,14 @@ function renderCfg(){
   h+='</div></section>';
   var pay=modOk('paycfg');
   if(pay)h+='<section class="panel"><div class="panel-h"><h2>Lương</h2></div><div class="cf-g">'+cfgCard('Cài đặt lương','Công chuẩn, phụ cấp, BHXH, thử việc, loại khoản lương thêm.','<button class="btn sm" data-act="mod" data-v="paycfg">Mở</button>')+'</div></section>';
-  h+='<section class="panel"><div class="panel-h"><h2>Tài khoản</h2></div><div class="cf-g">'
-    +cfgCard('Tài khoản &amp; phân quyền','Thêm tài khoản, đổi vai trò (Quản lý chuỗi, CHT, Core team, Hành chính), khoá hoặc đặt lại mật khẩu.','<button class="btn sm" data-cfg="xc-acc">Mở</button>',!!document.getElementById('xc-acc'))
-    +cfgCard('Đổi mật khẩu','Đổi mật khẩu của tài khoản đang đăng nhập.','<button class="btn sm" data-cfg="xc-chg">Đổi</button>',!!document.getElementById('xc-chg'))
+  /* 26/12: Tài khoản & phân quyền, Nhật ký & sao lưu chỉ mở ở đây (đã bỏ khỏi menu tên tài khoản). Đổi mật khẩu chỉ ở menu tên tài khoản (ai cũng cần). */
+  if(window.XC_ADM)h+='<section class="panel"><div class="panel-h"><h2>Tài khoản &amp; dữ liệu</h2></div><div class="cf-g">'
+    +cfgCard('Tài khoản &amp; phân quyền','Thêm tài khoản, đổi vai trò (Quản lý chuỗi, CHT, Core team, Hành chính), khoá hoặc đặt lại mật khẩu.','<button class="btn sm" data-cfg="acc">Mở</button>')
+    +cfgCard('Nhật ký &amp; sao lưu','Ai sửa gì, lúc nào; bản sao lưu mỗi đêm và khôi phục.','<button class="btn sm" data-cfg="audit">Mở</button>')
     +'</div></section>';
   return h;
 }
-document.addEventListener('click',function(e){var b=e.target.closest('[data-cfg]');if(!b)return;var t=document.getElementById(b.dataset.cfg);if(t)t.click();});
+document.addEventListener('click',function(e){var b=e.target.closest('[data-cfg]');if(!b)return;var A=window.XC_ADM;if(A&&A[b.dataset.cfg])A[b.dataset.cfg]();});
 
 /* ---------- F13: Lương · thanh tiến trình Tạm tính → Kiểm tra → Chốt → Xuất MISA (đợt 3) ----------
    Chỉ hiện trạng thái từ dữ liệu sẵn có (tháng đã hết chưa, danh sách Kiểm tra trước khi chốt, payLock). Không đổi công thức, không đổi cách chốt.
